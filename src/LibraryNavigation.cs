@@ -9,6 +9,7 @@ internal sealed class BrowserListView:ListView {
  const int PaintMessage=0x000F,NonClientPaint=0x0085,WindowPositionChanged=0x0047,VerticalScroll=0x0115,
   MouseWheelMessage=0x020A,ScrollList=0x1014,SettingsChanged=0x001A;
  internal event Action ScrollLayoutChanged;
+ internal void UpdateScrollLayout(){if(ScrollLayoutChanged!=null)ScrollLayoutChanged();}
  [System.Runtime.InteropServices.DllImport("user32.dll")]
  static extern IntPtr SendMessage(IntPtr handle,int message,IntPtr index,IntPtr mask);
  // Query the native selection without retrieving the virtual item again.
@@ -39,7 +40,7 @@ public sealed partial class LibraryBrowser {
  public bool Navigate(int direction){if(paths.Count==0)return false;int at=paths.FindIndex(p=>String.Equals(p,SelectedPath,StringComparison.OrdinalIgnoreCase));int next=at<0?0:at+Math.Sign(direction);if(next<0||next>=paths.Count)return false;SelectIndex(next);return true;}
  public bool SelectPath(string path){int index=paths.FindIndex(p=>String.Equals(p,path,StringComparison.OrdinalIgnoreCase));if(index<0)return false;SelectIndex(index);return true;}
  public void SelectFirst(){if(paths.Count>0)SelectIndex(0);}
- void SelectIndex(int index){allSelected=false;view.SelectedIndices.Clear();view.SelectedIndices.Add(index);view.Items[index].Focused=true;view.EnsureVisible(index);}
+ void SelectIndex(int index){allSelected=false;view.SelectedIndices.Clear();view.SelectedIndices.Add(index);view.Items[index].Focused=true;view.EnsureVisible(index);view.UpdateScrollLayout();}
  bool allSelected,updatingSelection;
  string previewBeforeSelectAll;
  public void SelectAllVisible(){

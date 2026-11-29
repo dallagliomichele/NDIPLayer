@@ -46,6 +46,11 @@ class Tests {
   ProjectTests.Run(Check);
   if(args.Length>0&&args[0]=="--ui")RoutingTests.ProofPath="output-sections-proof.png";
   RoutingTests.Run(Check,args.Length>0&&args[0]=="--ndi");
+  var sample=new FrameRateSample();var source=new object();long second=System.Diagnostics.Stopwatch.Frequency;
+  Check(sample.Update(source,12,0)=="…"&&sample.Update(source,30,second/2)=="…","FPS attendono una finestra completa");
+  Check(sample.Update(source,87,second*3/2)==50.0.ToString("0.0")&&
+   sample.Update(source,87,second*5/2)==0.0.ToString("0.0"),"FPS usano il tempo misurato e segnalano uno stallo");
+  Check(sample.Update(new object(),0,second*3)=="…"&&sample.Update(null,0,second*4)==null,"FPS azzerati al cambio sorgente e nascosti dopo l'arresto");
   CompanionTests.Run(Check);ControlAndCountdownTests.Run(Check);CountdownPaintTests.Run(Check);AudioTests.Run(Check);
   VideoTests.Run(Check,args.Length>0&&args[0]=="--ndi");ThumbnailLifetimeTests.Run(Check);RecallTests.Run(Check);StopAndNumberTests.Run(Check,args.Length>0&&args[0]=="--ndi");
   using(var window=new MainWindow(Path.Combine(Path.GetTempPath(),"NDIPlayer-no-preferences-"+Guid.NewGuid()+".json"))){window.CreateControl();window.PerformLayout();Check(window.Controls.Find("MainHeader",true).Length==1&&window.Controls.Find("OperationControls",true).Length==1&&window.Controls.Find("ProgramStateBar",true).Length==1,"interfaccia costruzione");Check(window.Text.Contains("NDIPlayer — "+AppVersion.Value),"titolo applicazione usa la versione compilata");}

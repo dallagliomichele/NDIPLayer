@@ -47,6 +47,12 @@ static class ProjectTests {
     browser.SelectPaths(new[]{paths[0]});check(browser.IndicatorsFor(paths[0]).Contains("SELEZIONATA")&&browser.IndicatorsFor(paths[0]).Contains("IN ONDA"),"stessa immagine può essere selezionata e in onda");
     browser.SelectPaths(new[]{paths[1]});int changes=0;browser.SelectionChanged+=delegate{changes++;};
     var listView=browser.Controls.OfType<BrowserListView>().Single();
+    var invalidated=new List<Rectangle>();listView.Invalidated+=delegate(object sender,InvalidateEventArgs e){invalidated.Add(e.InvalidRect);};
+    browser.RefreshIndicators(paths[1]);check(invalidated.Count==1&&invalidated[0].Height<listView.ClientSize.Height,"modifica asset ridisegna solo la sua riga");
+    invalidated.Clear();browser.SelectPath(paths[2]);check(!invalidated.Any(r=>r.Contains(listView.ClientRectangle)),"cambio selezione non invalida tutta la libreria");browser.SelectPath(paths[1]);changes=0;
+    invalidated.Clear();browser.SetOnAir(new OnAirStatus{Paths=new[]{paths[0],paths[1]},Transitioning=true});check(invalidated.Count==2&&invalidated.All(r=>r.Height<listView.ClientSize.Height)&&browser.IndicatorsFor(paths[0]).Contains("IN DISSOLVENZA")&&browser.IndicatorsFor(paths[1]).Contains("IN DISSOLVENZA"),"inizio dissolvenza ridisegna solo le righe coinvolte");
+    invalidated.Clear();browser.SetOnAir(new OnAirStatus{Paths=new[]{paths[1]}});check(invalidated.Count==2&&invalidated.All(r=>r.Height<listView.ClientSize.Height)&&!browser.IndicatorsFor(paths[0]).Contains("ONDA")&&browser.IndicatorsFor(paths[1]).Contains("IN ONDA"),"fine dissolvenza ridisegna solo le righe coinvolte");
+    invalidated.Clear();browser.SetOnAir(new OnAirStatus{Paths=new[]{paths[1]}});check(invalidated.Count==0,"stato Program invariato non ridisegna la libreria");browser.SetOnAir(new OnAirStatus{Paths=new[]{paths[0]}});
     check(browser.NavigateKey(Keys.Control|Keys.A)&&browser.SelectedPaths.Count==3&&browser.SelectedPath==paths[1]&&changes==0,"Ctrl+A seleziona la vista senza cambiare Preview");
     check(listView.BeforeLeftClick(new Point(20,350))&&browser.SelectedPaths.SequenceEqual(new[]{paths[1]})&&changes==0,"clic fuori riduce alla selezione precedente senza cambiare Preview");
     check(!listView.BeforeLeftClick(new Point(20,350)),"secondo clic fuori delega la deselezione alla ListView");
@@ -69,14 +75,29 @@ static class ProjectTests {
    string prefs=Path.Combine(dir,"prefs.json");File.WriteAllText(prefs,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(settings));
    using(var window=new MainWindow(prefs)){
     var browser=(LibraryBrowser)Get(window,"files");var handle=browser.Handle;foreach(Control child in browser.Controls)if(child is ListView){var native=child.Handle;}Call(window,"Scan");
+    var libraryMenu=(ToolStripMenuItem)window.MainMenuStrip.Items["LibraryMenu"];
+    var favorite=libraryMenu.DropDownItems.Cast<ToolStripItem>().Single(item=>item.Text=="Aggiungi cartella corrente ai preferiti");
+    favorite.PerformClick();favorite.PerformClick();
+    check(favorite.Enabled&&((WindowPreferences)Get(window,"windowPreferences")).FavoriteFolders.SequenceEqual(new[]{assets}),"preferiti di Libreria aggiunge la cartella senza duplicati");
     var dot=(Label)Get(window,"folderNotification");string incoming=Path.Combine(assets,"nuova.png");
     File.Copy(paths[0],incoming);File.AppendAllText(paths[1],"modifica");File.WriteAllText(Path.Combine(assets,"ignorato.txt"),"test");
     check(SpinWait.SpinUntil(()=>{Call(window,"UpdateFolderNotification");return dot.AccessibleDescription=="2 file da aggiornare";},4000)&&!((List<string>)Get(window,"catalog")).Contains(incoming),"watcher conta aggiunte e modifiche senza aggiornare il catalogo");
-    Call(window,"Scan");
+    ((ToolStripMenuItem)window.MainMenuStrip.Items["LibraryMenu"]).DropDownItems[1].PerformClick();
     check(dot.AccessibleDescription=="0 file da aggiornare"&&((List<string>)Get(window,"catalog")).Contains(incoming),"Aggiorna acquisisce i file e azzera il conteggio");
+    string nested=Directory.CreateDirectory(Path.Combine(assets,"sottocartella")).FullName;
+    string nestedMedia=Path.Combine(nested,"nested.png");File.Copy(paths[0],nestedMedia);
+    Call(window,"Scan");var blocks=(ListBox)Get(window,"blockList");blocks.SelectedIndex=1;
+    check(blocks.SelectedItem.ToString()=="Cartella corrente (31)"&&browser.Count==31&&!browser.PathsInView.Contains(nestedMedia),"Cartella corrente conta e mostra solo i media direttamente nella cartella");
+    using(var menu=new ContextMenuStrip()){
+     Call(window,"BuildImageMenu",new LibraryContextEventArgs(menu,new[]{paths[0]},paths[0]));
+     menu.Items["CopyAsset"].PerformClick();
+     string key=browser.SelectedPath;
+     check(browser.Count==32&&blocks.SelectedItem.ToString()=="Cartella corrente (32)"&&key!=paths[0]&&ProjectStore.SourcePath((Settings)Get(window,"settings"),key)==paths[0],"Crea copia mostra e seleziona la copia in Cartella corrente");
+    }
+    blocks.SelectedIndex=0;check(browser.PathsInView.Contains(nestedMedia),"Tutta la libreria include ancora le sottocartelle");
     var probe2=new Probe();var output=new Playout(probe2,128,72,50);try{
      Set(window,"outW",128);Set(window,"outH",72);Set(window,"output",output);output.Cue(new byte[128*72*4],0,paths[0]);check(SpinWait.SpinUntil(()=>output.ReadOnAirStatus().Paths.Contains(paths[0]),2000),"prova integrazione ha una foto già in onda");
-     var list=(ListBox)Get(window,"blockList");list.SelectedIndex=2;((TextBox)Get(window,"search")).Text="Foto 07";
+     var list=(ListBox)Get(window,"blockList");list.SelectedIndex=3;((TextBox)Get(window,"search")).Text="Foto 07";
      check(output.ReadOnAirStatus().Paths.SequenceEqual(new[]{paths[0]})&&browser.Count==1&&browser.SelectedPath==paths[7],"cambio blocco e ricerca aggiornano preview senza cambiare programma");
      check(((CheckBox)Get(window,"swap")).Checked,"swap attivo per impostazione predefinita");
      check((bool)Call(window,"Cue",false)&&output.TargetPath==paths[7]&&browser.SelectedPath==paths[0]&&((TextBox)Get(window,"search")).Text=="","swap invia la selezione e recupera il precedente Program fuori dal filtro");
@@ -96,11 +117,43 @@ static class ProjectTests {
    savedWindow.MonitorSplitterDistance=240;savedWindow.LibrarySplitterDistance=410;File.WriteAllText(splitPrefs+".window.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(savedWindow));using(var window=new MainWindow(splitPrefs)){Call(window,"RestoreWindowPreferences");check(((SplitContainer)Get(window,"monitorSplit")).SplitterDistance==240,"divisorio Preview Program ripristinato dalle preferenze locali");}
    string recentProject=Path.Combine(dir,"last.ndiproj");var recentData=new Settings{ChannelName="Progetto ultimo"};ProjectStore.AddBlock(recentData,"Blocco riaperto");ProjectStore.Write(recentProject,recentData);savedWindow.LastProjectPath=recentProject;File.WriteAllText(splitPrefs+".window.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(savedWindow));using(var window=new MainWindow(splitPrefs)){Call(window,"RestoreLastProject");check((string)Get(window,"projectPath")==recentProject&&((Settings)Get(window,"settings")).ChannelName=="Progetto ultimo"&&Get(window,"output")==null,"riavvio rilegge ultimo progetto dal disco senza avviare Program");}
    File.Delete(recentProject);File.WriteAllText(splitPrefs+".window.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(savedWindow));using(var window=new MainWindow(splitPrefs)){Call(window,"RestoreLastProject");check(((Label)Get(window,"status")).Text.Contains("non ricaricato")&&Get(window,"output")==null,"ultimo progetto mancante segnalato senza arrestare avvio");}
-   using(var window=new MainWindow(Path.Combine(dir,"shell.json"))){var bar=window.Controls.Find("ProgramStateBar",true)[0];check(((Label)Get(window,"onAirLabel")).Parent==bar&&window.Controls.Find("ProgramCountdownSummary",true).Length==0,"stato Program sempre nella barra dedicata");check(((Control)Get(window,"previewLamp")).Parent.Name=="PreviewFrameHeader"&&((Control)Get(window,"programLamp")).Parent.Name=="ProgramFrameHeader"&&((Control)Get(window,"start")).Parent.Name=="ProgramFrameHeader"&&((Control)Get(window,"previewStart")).Parent.Name=="PreviewFrameHeader","stati e comandi flussi sopra i rispettivi monitor");var loop=(CheckBox)Get(window,"videoLoop");check(loop.Parent.Name=="VideoCueControls"&&((Control)Get(window,"programCountdown")).Parent==((Control)Get(window,"program")).Parent,"Loop nel gruppo video e countdown nel monitor Program");check(window.Controls.Find("SettingsStorage",true)[0].Controls.Find("OutputWidth",true).Length==1,"formato video raccolto nelle impostazioni e non nella toolbar");Call(window,"ShowSettingsWindow");var dialog=(Form)Get(window,"settingsWindow");check(dialog.Visible&&dialog.Controls.Find("OutputWidth",true).Length==1&&Get(window,"output")==null,"finestra impostazioni separata senza avviare Program");dialog.Close();check(window.Controls.Find("SettingsStorage",true)[0].Controls.Find("OutputWidth",true).Length==1,"chiusura impostazioni conserva controlli e valori");}
+   using(var window=new MainWindow(Path.Combine(dir,"shell.json"))){var take=(Button)window.Controls.Find("TakeButton",true)[0];check(take.Text=="TAKE"&&take.FlatStyle==FlatStyle.Flat&&take.FlatAppearance.BorderSize==0&&take.ForeColor==Color.White&&take.BackColor==Color.FromArgb(190,0,0)&&take.Font.Bold,"TAKE rosso senza bordo con testo bianco in grassetto");var theme=(CheckBox)Get(window,"darkMode");theme.Checked=!theme.Checked;check(take.ForeColor==Color.White&&take.BackColor==Color.FromArgb(190,0,0),"TAKE conserva i colori cambiando tema");theme.Checked=!theme.Checked;var bar=window.Controls.Find("ProgramStateBar",true)[0];check(bar.Controls.OfType<Label>().Any(l=>l.Text=="IN ONDA:")&&((Label)Get(window,"onAirLabel")).Text=="nessun media","barra in onda senza ripetizioni anche a riposo");check(window.Controls.Find("SelectionActions",true)[0].Controls.OfType<Button>().Any(b=>b.Text=="CLEAR")&&((LibraryBrowser)Get(window,"files")).Toolbar.Controls.OfType<Button>().Any(b=>b.Text=="Rimuovi media"),"comandi CLEAR e media rinominati");check(((Label)Get(window,"onAirLabel")).Parent==bar&&window.Controls.Find("ProgramCountdownSummary",true).Length==0,"stato Program sempre nella barra dedicata");check(((Control)Get(window,"previewLamp")).Parent.Name=="PreviewFrameHeader"&&((Control)Get(window,"programLamp")).Parent.Name=="ProgramFrameHeader"&&((Control)Get(window,"start")).Parent.Name=="ProgramFrameHeader"&&((Control)Get(window,"previewStart")).Parent.Name=="PreviewFrameHeader","stati e comandi flussi sopra i rispettivi monitor");var loop=(CheckBox)Get(window,"videoLoop");check(loop.Parent.Name=="VideoCueControls"&&((Control)Get(window,"programCountdown")).Parent==((Control)Get(window,"program")).Parent,"Loop nel gruppo video e countdown nel monitor Program");check(window.Controls.Find("SettingsStorage",true)[0].Controls.Find("OutputWidth",true).Length==1,"formato video raccolto nelle impostazioni e non nella toolbar");Call(window,"ShowSettingsWindow");var dialog=(Form)Get(window,"settingsWindow");check(dialog.Visible&&dialog.Controls.Find("OutputWidth",true).Length==1&&Get(window,"output")==null,"finestra impostazioni separata senza avviare Program");dialog.Close();check(window.Controls.Find("SettingsStorage",true)[0].Controls.Find("OutputWidth",true).Length==1,"chiusura impostazioni conserva controlli e valori");}
    string windowPrefs=Path.Combine(dir,"window-test.json");
-   using(var window=new MainWindow(windowPrefs)){var toggle=(CheckBox)window.Controls.Find("AlwaysOnTop",true)[0];toggle.Checked=true;check(window.TopMost,"checkbox mantiene finestra in primo piano");Call(window,"ApplyProject",new Settings(),null);check(window.TopMost&&toggle.Checked,"aprire o creare progetto mantiene preferenza finestra");}
-   using(var window=new MainWindow(windowPrefs)){check(window.TopMost,"preferenza primo piano ripristinata al riavvio");((CheckBox)window.Controls.Find("AlwaysOnTop",true)[0]).Checked=false;check(!window.TopMost,"checkbox disattivata libera finestra");}
+   using(var window=new MainWindow(windowPrefs)){
+    var menu=(ToolStripMenuItem)window.MainMenuStrip.Items["SettingsMenu"];
+    var toggle=(ToolStripMenuItem)menu.DropDownItems["AlwaysOnTop"];
+    toggle.PerformClick();
+    check(window.TopMost&&toggle.Checked,"la voce di menu mantiene finestra in primo piano");
+    Call(window,"ApplyProject",new Settings(),null);
+    check(window.TopMost&&toggle.Checked,"aprire o creare progetto mantiene preferenza finestra");
+    menu.DropDownItems[0].PerformClick();
+    var dialog=(Form)Get(window,"settingsWindow");
+    check(dialog.Visible,"la voce di menu apre la finestra delle impostazioni");
+    dialog.Close();
+    CheckCompactSearch(window,check);
+   }
+   using(var window=new MainWindow(windowPrefs)){
+    var toggle=(ToolStripMenuItem)((ToolStripMenuItem)window.MainMenuStrip.Items["SettingsMenu"]).DropDownItems["AlwaysOnTop"];
+    check(window.TopMost&&toggle.Checked,"preferenza primo piano ripristinata al riavvio");
+    toggle.PerformClick();check(!window.TopMost&&!toggle.Checked,"la voce di menu disattiva il primo piano");
+   }
   }finally{Directory.Delete(dir,true);}
+ }
+ static void CheckCompactSearch(MainWindow window,Action<bool,string> check){
+  window.ShowInTaskbar=false;
+  window.StartPosition=FormStartPosition.Manual;
+  window.Location=new Point(-3000,-3000);
+  window.Show();
+  var tools=window.Controls.Find("BlockCommands",true)[0];
+  var find=window.Controls.Find("LibrarySearch",true)[0];
+  var split=(SplitContainer)Get(window,"librarySplit");
+  foreach(int width in new[]{350,640}){
+   split.SplitterDistance=width;
+   Application.DoEvents();
+   check(tools.Controls.Cast<Control>().All(button=>button.Bottom<=tools.Height)&&
+    find.Top<=tools.Top+tools.Controls.Cast<Control>().Max(button=>button.Bottom)+4&&find.Top>=tools.Bottom,
+    "Cerca subito sotto tutti i pulsanti dei blocchi a larghezza "+width);
+  }
  }
  sealed class Probe:IVideoSender {public void Send(byte[] frame,int w,int h,int fps){Thread.Sleep(10);}public void Dispose(){}}
 }

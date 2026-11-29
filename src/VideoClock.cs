@@ -7,7 +7,8 @@ using System.IO;
 using System.Web.Script.Serialization;
 namespace ImageNdi {
 public sealed class VideoPlaybackStatus {
- public string Path;public double Duration,Position,Speed=1;public bool Loop,Ended,Ready;
+ public string Path;public double Duration,Position,Speed=1;
+ public double MediaDuration,MediaPosition,CueIn,CueOut;public bool Loop,Ended,Ready;
  public double Remaining {get{return !Loop&&Ended?0:Math.Max(0,Duration-Position)/Speed;}}
  public VideoPlaybackStatus Copy(){return (VideoPlaybackStatus)MemberwiseClone();}
  public static VideoPlaybackStatus FromFrames(string path,double duration,long frames,int fps,bool loop,bool ended,double speed=1){if(Double.IsNaN(duration)||Double.IsInfinity(duration)||duration<0||duration>TimeSpan.MaxValue.TotalSeconds-1)duration=0;if(Double.IsNaN(speed)||Double.IsInfinity(speed)||speed<.5||speed>5)throw new ArgumentException("Velocità video non valida.");double position=frames>0?(frames-1)/(double)fps*speed:0;if(duration>0)position=loop?position%duration:Math.Min(position,duration);return new VideoPlaybackStatus{Path=path,Duration=duration,Position=position,Speed=speed,Loop=loop,Ended=ended&&!loop,Ready=frames>0};}

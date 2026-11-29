@@ -10,7 +10,7 @@ namespace ImageNdi {
 // Virtual items and a bounded thumbnail cache keep large folders responsive.
 public sealed partial class LibraryBrowser:UserControl {
  public Func<string,bool> IsModified;
- public void RefreshIndicators(){view.Invalidate();}
+ public void RefreshIndicators(string path){if(path==null||!view.IsHandleCreated)return;int index=paths.FindIndex(p=>String.Equals(p,path,StringComparison.OrdinalIgnoreCase));if(index>=0){var bounds=view.GetItemRect(index);if(bounds.IntersectsWith(view.ClientRectangle))view.Invalidate(bounds);}}
  const int CacheLimit=128;
  readonly BrowserListView view=new BrowserListView{Dock=DockStyle.Fill,VirtualMode=true,MultiSelect=true,HideSelection=false,ShowItemToolTips=true,AllowDrop=true,OwnerDraw=true};
  readonly ComboBox mode=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=100};
@@ -63,7 +63,7 @@ public sealed partial class LibraryBrowser:UserControl {
   view.DragEnter+=delegate(object sender,DragEventArgs e){e.Effect=e.Data.GetDataPresent("NDIPlayer.Images")?DragDropEffects.Move:DragDropEffects.None;};
   view.DragDrop+=delegate(object sender,DragEventArgs e){if(!e.Data.GetDataPresent("NDIPlayer.Images"))return;var hit=view.HitTest(view.PointToClient(new Point(e.X,e.Y)));string before=hit.Item==null?null:paths[hit.Item.Index];if(DropRequested!=null)DropRequested(this,new LibraryDropEventArgs((string[])e.Data.GetData("NDIPlayer.Images"),before));};
   view.RetrieveVirtualItem+=Retrieve;
-  view.SelectedIndexChanged+=delegate{if(updatingSelection)return;allSelected=false;view.Invalidate();if(SelectionChanged!=null)SelectionChanged(this,EventArgs.Empty);};
+  view.SelectedIndexChanged+=delegate{if(updatingSelection)return;allSelected=false;if(SelectionChanged!=null)SelectionChanged(this,EventArgs.Empty);};
   view.MouseDoubleClick+=delegate(object sender,MouseEventArgs e){
    if(e.Button!=MouseButtons.Left)return;var hit=view.HitTest(e.Location);
    if(hit.Item==null||hit.Item.Index<0||hit.Item.Index>=paths.Count)return;
@@ -84,7 +84,7 @@ public sealed partial class LibraryBrowser:UserControl {
  public void SelectPaths(IEnumerable<string> selected){allSelected=false;var set=new HashSet<string>(selected,StringComparer.OrdinalIgnoreCase);view.SelectedIndices.Clear();for(int i=0;i<paths.Count;i++)if(set.Contains(paths[i]))view.SelectedIndices.Add(i);}
  public string IndicatorsFor(string path){int index=paths.FindIndex(p=>String.Equals(p,path,StringComparison.OrdinalIgnoreCase));return IndicatorsFor(path,index>=0&&view.IsIndexSelected(index));}
  string IndicatorsFor(string path,bool selected){string text=(selected?"SELEZIONATA":"")+(onAir.Contains(path)?(selected?" · ":"")+(transitioning?"IN DISSOLVENZA":"IN ONDA"):"");if(IsModified!=null&&IsModified(path))text+=(text.Length>0?" · ":"")+"MODIFICATA";if(!File.Exists(SourcePath(path)))text+=(text.Length>0?" · ":"")+"FILE MANCANTE";return text;}
- public void SetOnAir(OnAirStatus status){var incoming=new HashSet<string>(status.Paths,StringComparer.OrdinalIgnoreCase);if(transitioning==status.Transitioning&&onAir.SetEquals(incoming))return;onAir.Clear();onAir.UnionWith(incoming);transitioning=status.Transitioning;view.Invalidate();}
+ public void SetOnAir(OnAirStatus status){var incoming=new HashSet<string>(status.Paths,StringComparer.OrdinalIgnoreCase);if(transitioning==status.Transitioning&&onAir.SetEquals(incoming))return;var changed=new HashSet<string>(onAir,StringComparer.OrdinalIgnoreCase);if(transitioning!=status.Transitioning)changed.UnionWith(incoming);else changed.SymmetricExceptWith(incoming);onAir.Clear();onAir.UnionWith(incoming);transitioning=status.Transitioning;foreach(string path in changed)RefreshIndicators(path);}
  void NotifyPreferences(){if(PreferencesChanged!=null)PreferencesChanged(this,EventArgs.Empty);}
  public void SetFiles(List<string> files){
   if(sortColumn==2){

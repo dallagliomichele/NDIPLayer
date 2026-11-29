@@ -40,10 +40,27 @@ public static class Renderer {
  public static byte[] Render(string path,int w,int h,Placement p) {if(path==null)return RenderImage(null,w,h,p);using(var src=LoadBitmap(path))return RenderImage(src,w,h,p);}
  public static byte[] RenderImage(Image src,int w,int h,Placement p) {
   lock(GpuGate){if(gpu!=null)try{return gpu.Render(src,w,h,p);}catch{gpu.Dispose();gpu=null;}}
-  using(var b=RenderCpu(src,w,h,p)) {
+  using(var b=RenderCpu(src,w,h,p))return ReadPixels(b);
+ }
+ internal static byte[] RepositionFrame(byte[] pixels,Size size,Placement before,int w,int h,Placement after){
+  double resize=Math.Min((double)w/size.Width,(double)h/size.Height);
+  double scale=resize*after.Scale/before.Scale;
+  float left=(float)(w/2.0+after.X-(size.Width/2.0+before.X)*scale);
+  float top=(float)(h/2.0+after.Y-(size.Height/2.0+before.Y)*scale);
+  using(var src=ToBitmap(pixels,size.Width,size.Height))
+  using(var result=new Bitmap(w,h,PixelFormat.Format32bppArgb)){
+   using(var graphics=Graphics.FromImage(result)){
+    graphics.CompositingMode=CompositingMode.SourceCopy;
+    graphics.InterpolationMode=InterpolationMode.HighQualityBicubic;
+    graphics.DrawImage(src,new RectangleF(left,top,(float)(size.Width*scale),(float)(size.Height*scale)));
+   }
+   return ReadPixels(result);
+  }
+ }
+ static byte[] ReadPixels(Bitmap b){
+   int w=b.Width,h=b.Height;
    var data=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
    try { var bytes=new byte[w*h*4]; for(int y=0;y<h;y++) Marshal.Copy(IntPtr.Add(data.Scan0,y*data.Stride),bytes,y*w*4,w*4); return bytes; } finally {b.UnlockBits(data);}
-  }
  }
  internal static Bitmap RenderCpu(Image src,int w,int h,Placement p) {
   var b=new Bitmap(w,h,PixelFormat.Format32bppArgb);

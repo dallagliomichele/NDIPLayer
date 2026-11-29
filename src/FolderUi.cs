@@ -10,9 +10,8 @@ using System.Windows.Forms;
 
 namespace ImageNdi {
 public partial class MainWindow {
- readonly Label folderNotification=new Label{Name="FolderChanges",Text="●",ForeColor=Color.Red,AutoSize=true,Visible=false,Margin=new Padding(3,7,4,0),AccessibleName="Modifiche cartella sorgente"};
+ readonly Label folderNotification=new Label{Name="FolderChanges",Text="●",ForeColor=Color.Red,AutoSize=true,Visible=false,Anchor=AnchorStyles.None,Margin=new Padding(3,0,4,0),AccessibleName="Modifiche cartella sorgente"};
  readonly ToolTip folderTooltip=new ToolTip();
- readonly ContextMenuStrip sourceFolders=new ContextMenuStrip();
  FileSystemWatcher folderWatcher;
  Dictionary<string,Tuple<long,long,long,FileAttributes>> folderBaseline;
  Task<Dictionary<string,Tuple<long,long,long,FileAttributes>>> folderCheck;
@@ -86,7 +85,6 @@ public partial class MainWindow {
  void DisposeFolderTools(){
   if(folderWatcher!=null)folderWatcher.Dispose();
   folderTooltip.Dispose();
-  sourceFolders.Dispose();
  }
 
  List<string> FavoriteFolders{
@@ -96,32 +94,41 @@ public partial class MainWindow {
    return windowPreferences.FavoriteFolders;
   }
  }
- void ShowSourceFolders(string buttonText,bool relocate){
-  var button=FindButton(this,buttonText);
-  foreach(ToolStripItem item in sourceFolders.Items.Cast<ToolStripItem>().ToArray())item.Dispose();
-  sourceFolders.Items.Clear();
-  sourceFolders.Items.Add("Sfoglia…",null,delegate{
+ void AddCurrentFolderFavorite(){
+  string root=settings.Root;
+  if(String.IsNullOrWhiteSpace(root)){status.Text="Apri una cartella sorgente per aggiungerla ai preferiti.";return;}
+  string folder=Path.GetFullPath(root);
+  if(FavoriteFolders.Any(path=>String.Equals(Path.GetFullPath(path).TrimEnd('\\','/'),folder.TrimEnd('\\','/'),StringComparison.OrdinalIgnoreCase))){
+   status.Text="La cartella corrente e' gia' nei preferiti.";return;
+  }
+  FavoriteFolders.Add(folder);
+  SaveWindowPreferences();
+  status.Text="Cartella corrente aggiunta ai preferiti.";
+ }
+ ToolStripMenuItem SourceFolderMenu(string title,bool relocate){
+  var menu=new ToolStripMenuItem(title);
+  var items=menu.DropDownItems;
+  items.Add("Sfoglia…",null,delegate{
    string folder;
-   try{folder=ExplorerFolderDialog.Pick(Handle,relocate?"Ricollega cartella":"Apri cartella",settings.Root);}
+   try{folder=ExplorerFolderDialog.Pick(Handle,title,settings.Root);}
    catch(COMException error){status.Text="Impossibile aprire il selettore cartelle ("+error.ErrorCode.ToString("X8")+").";return;}
    if(folder!=null)ApplySourceFolder(folder,relocate);
   });
-  sourceFolders.Items.Add(new ToolStripSeparator());
-  var favorites=FavoriteFolders;
-  var add=sourceFolders.Items.Add("Aggiungi cartella corrente ai preferiti",null,delegate{
-   favorites.Add(settings.Root);SaveWindowPreferences();
-  });
-  add.Enabled=Directory.Exists(settings.Root)&&!favorites.Contains(settings.Root,StringComparer.OrdinalIgnoreCase);
-  if(favorites.Count>0){
+  items.Add(new ToolStripSeparator());
+  int firstFavorite=items.Count;
+  menu.DropDownOpening+=delegate{
+   for(int i=items.Count-1;i>=firstFavorite;i--)items[i].Dispose();
+   var favorites=FavoriteFolders;
+   if(favorites.Count==0)return;
    var remove=new ToolStripMenuItem("Rimuovi dai preferiti");
    foreach(string folder in favorites){
-    var favorite=sourceFolders.Items.Add(folder,null,delegate{ApplySourceFolder(folder,relocate);});
+    var favorite=items.Add(folder,null,delegate{ApplySourceFolder(folder,relocate);});
     favorite.Enabled=Directory.Exists(folder);
     remove.DropDownItems.Add(folder,null,delegate{favorites.Remove(folder);SaveWindowPreferences();});
    }
-   sourceFolders.Items.Add(remove);
-  }
-  if(button!=null)sourceFolders.Show(button,new Point(0,button.Height));
+   items.Add(remove);
+  };
+  return menu;
  }
  void ApplySourceFolder(string folder,bool relocate){
   if(!Directory.Exists(folder)){status.Text="Cartella non disponibile.";return;}

@@ -13,6 +13,7 @@ public class PlaylistBlock {
 public sealed class AssetCopy {public string Source {get;set;} public int Number {get;set;}}
 public class ProjectDocument {public int Version {get;set;} public Settings Data {get;set;} public ProjectDocument(){Version=2;}}
 public static class ProjectStore {
+ internal const string CurrentFolderId="@current-folder";
  public static string SourcePath(Settings data,string key){AssetCopy copy;return key!=null&&data.AssetCopies.TryGetValue(key,out copy)?copy.Source:key;}
  public static string AssetTitle(Settings data,string key){AssetCopy copy;return key!=null&&data.AssetCopies.TryGetValue(key,out copy)?Path.GetFileName(copy.Source)+" · Copia "+copy.Number:Path.GetFileName(key);}
  public static string CopyAsset(Settings data,string key){
@@ -42,9 +43,9 @@ public static class ProjectStore {
   data.Images=new Dictionary<string,Placement>(data.Images,StringComparer.OrdinalIgnoreCase);
   if(data.Blocks==null)data.Blocks=new List<PlaylistBlock>();
   var ids=new HashSet<string>();
-  foreach(var b in data.Blocks){if(b==null)throw new InvalidDataException("Blocco non valido.");if(String.IsNullOrWhiteSpace(b.Id)||!ids.Add(b.Id)){b.Id=Guid.NewGuid().ToString("N");ids.Add(b.Id);}if(String.IsNullOrWhiteSpace(b.Name))b.Name="Blocco";b.Files=(b.Files??new List<string>()).Where(p=>!String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();if(b.Numbers==null)b.Numbers=new Dictionary<string,string>();b.Numbers=b.Numbers.Where(p=>b.Files.Contains(p.Key,StringComparer.OrdinalIgnoreCase)&&ImageNumbers.Normalize(p.Value).Length>0).ToDictionary(p=>p.Key,p=>ImageNumbers.Normalize(p.Value),StringComparer.OrdinalIgnoreCase);if(data.NumberingVersion==null)foreach(var path in b.Files){string old;if(!b.Numbers.ContainsKey(path)&&data.ImageNumbers.TryGetValue(path,out old))b.Numbers[path]=old;}}
+  foreach(var b in data.Blocks){if(b==null)throw new InvalidDataException("Blocco non valido.");if(String.IsNullOrWhiteSpace(b.Id)||b.Id==CurrentFolderId||!ids.Add(b.Id)){b.Id=Guid.NewGuid().ToString("N");ids.Add(b.Id);}if(String.IsNullOrWhiteSpace(b.Name))b.Name="Blocco";b.Files=(b.Files??new List<string>()).Where(p=>!String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();if(b.Numbers==null)b.Numbers=new Dictionary<string,string>();b.Numbers=b.Numbers.Where(p=>b.Files.Contains(p.Key,StringComparer.OrdinalIgnoreCase)&&ImageNumbers.Normalize(p.Value).Length>0).ToDictionary(p=>p.Key,p=>ImageNumbers.Normalize(p.Value),StringComparer.OrdinalIgnoreCase);if(data.NumberingVersion==null)foreach(var path in b.Files){string old;if(!b.Numbers.ContainsKey(path)&&data.ImageNumbers.TryGetValue(path,out old))b.Numbers[path]=old;}}
   data.NumberingVersion=1;
-  if(!data.Blocks.Exists(b=>b.Id==data.ActiveBlockId))data.ActiveBlockId=null;
+  if(data.ActiveBlockId!=CurrentFolderId&&!data.Blocks.Exists(b=>b.Id==data.ActiveBlockId))data.ActiveBlockId=null;
  }
  public static PlaylistBlock AddBlock(Settings data,string name){name=(name??"").Trim();if(name.Length==0)throw new ArgumentException("Inserisci il nome del blocco.");var b=new PlaylistBlock{Name=name};data.Blocks.Add(b);return b;}
  public static void AddFiles(PlaylistBlock block,IEnumerable<string> files){foreach(var file in files)if(!block.Files.Contains(file,StringComparer.OrdinalIgnoreCase))block.Files.Add(file);}

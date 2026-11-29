@@ -32,10 +32,15 @@ static class RoutingTests {
     var browser=(LibraryBrowser)Field(window,"files");var handle=browser.Handle;foreach(Control c in browser.Controls)if(c is ListView){var listHandle=c.Handle;}Call(window,"Scan");
     check(SpinWait.SpinUntil(()=>pv.ReadOnAirStatus().Paths.Contains(a),2000)&&pgm.ReadOnAirStatus().Paths.Length==0,"selezione inviata alla regia senza modificare Programma");
     Call(window,"RefreshOutputIndicators");check(((Label)Field(window,"programLamp")).Text.Contains("ACCESO")&&((Label)Field(window,"previewLamp")).Text.Contains("ACCESO"),"entrambi i flussi mostrano indicatore acceso dopo invio");
+    var programRates=(MonitorRateLabel)Field(window,"programRates");var previewRates=(MonitorRateLabel)Field(window,"previewRates");
+    Call(window,"UpdateShellStatus");
+    check(programRates.Text.StartsWith("NDI ")&&previewRates.Text.StartsWith("NDI ")&&
+     programRates.Right<=programRates.Parent.ClientSize.Width&&programRates.Bottom<=programRates.Parent.ClientSize.Height&&
+     ((Label)Field(window,"programSource")).Right<=programRates.Left,"gli FPS dei sender restano sulla riga del rispettivo monitor");
     check(((PreviewCanvas)Field(window,"program")).BorderColor==Color.Transparent&&((PreviewCanvas)Field(window,"preview")).BorderColor==Color.Transparent&&((PreviewCanvas)Field(window,"program")).BackColor==Color.FromArgb(150,20,25)&&((PreviewCanvas)Field(window,"preview")).BackColor==Color.FromArgb(23,105,57),"flussi attivi colorano gli sfondi e disabilitano le cornici");
     Call(window,"UpdateProgram");check(!((Label)Field(window,"status")).Text.Contains("frame"),"stato Program senza contatore dei frame");
     pv.Error="Errore simulato";Call(window,"RefreshOutputIndicators");check(((Label)Field(window,"previewLamp")).Text.Contains("ERRORE")&&((Label)Field(window,"programLamp")).Text.Contains("ACCESO"),"errore Preview distinto dallo stato Program");pv.Error=null;
-    ((CheckBox)Field(window,"swap")).Checked=false;Call(window,"Cue",false);check(SpinWait.SpinUntil(()=>pgm.ReadOnAirStatus().Paths.Contains(a),2000),"invio manuale aggiorna Programma");
+    ((CheckBox)Field(window,"swap")).Checked=false;Call(window,"Cue",false);check(SpinWait.SpinUntil(()=>pgm.ReadOnAirStatus().Paths.Contains(a),2000),"invio manuale aggiorna Programma");Call(window,"UpdateProgram");check(((Label)Field(window,"onAirLabel")).Text==Path.GetFileName(a),"barra in onda mostra solo il nome del media");
     browser.SetFiles(new System.Collections.Generic.List<string>{b});check(SpinWait.SpinUntil(()=>pv.ReadOnAirStatus().Paths.Contains(b),2000)&&pgm.ReadOnAirStatus().Paths.SequenceEqual(new[]{a}),"cambio selezione aggiorna solo NDI Preview");
     var selection=(PreviewCanvas)Field(window,"preview");selection.Size=new Size(1000,700);var bounds=PreviewCanvas.FrameBounds(selection.Size,128,72);var dbl=typeof(PreviewCanvas).GetMethod("OnMouseDoubleClick",BindingFlags.NonPublic|BindingFlags.Instance);dbl.Invoke(selection,new object[]{new MouseEventArgs(MouseButtons.Left,2,bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2,0)});
     check(SpinWait.SpinUntil(()=>pgm.ReadOnAirStatus().Paths.SequenceEqual(new[]{b}),2000),"doppio clic nel riquadro Selezione manda la foto in onda");
@@ -43,7 +48,12 @@ static class RoutingTests {
     ((CheckBox)Field(window,"dissolve")).Checked=true;((NumericUpDown)Field(window,"fade")).Value=10000;Call(window,"Cue",false);
     check(SpinWait.SpinUntil(()=>pgm.ReadOnAirStatus().Transitioning,2000),"Programma in dissolvenza prima di ESC");
     ((NumericUpDown)Field(window,"fade")).Value=250;((CheckBox)Field(window,"dissolve")).Checked=false;
-    object[] key={new Message(),Keys.Escape};bool handled=(bool)typeof(MainWindow).GetMethod("ProcessCmdKey",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(window,key);
+    object[] key={new Message(),Keys.Escape};var processKey=typeof(MainWindow).GetMethod("ProcessCmdKey",BindingFlags.NonPublic|BindingFlags.Instance);
+    typeof(MenuStrip).GetMethod("OnMenuActivate",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(window.MainMenuStrip,new object[]{EventArgs.Empty});
+    processKey.Invoke(window,key);processKey.Invoke(window,new object[]{new Message(),Keys.Enter});
+    check(!pgm.Clearing&&pgm.TargetPath==b,"Esc e Invio nel menu non comandano la messa in onda");
+    typeof(MenuStrip).GetMethod("OnMenuDeactivate",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(window.MainMenuStrip,new object[]{EventArgs.Empty});
+    bool handled=(bool)processKey.Invoke(window,key);
     check(pgm.Clearing,"ESC avvia una dissolvenza positiva con modalità Cut selezionata");
     bool partial=SpinWait.SpinUntil(()=>{long serial=0;var frame=pgm.ReadSentFrame(ref serial);int alpha=frame==null?0:frame[(36*128+64)*4+3];return alpha>0&&alpha<255;},2000);check(partial,"clear ESC contiene frame con alpha intermedio");
     check(handled&&SpinWait.SpinUntil(()=>{var s=pgm.ReadOnAirStatus();return !s.Transitioning&&s.Paths.Length==0;},2000),"ESC termina clear in dissolvenza anche con Cut selezionato");
@@ -53,7 +63,7 @@ static class RoutingTests {
     Call(window,"RefreshOutputIndicators");check(((Label)Field(window,"programLamp")).Text.Contains("SPENTO")&&((Label)Field(window,"previewLamp")).Text.Contains("ACCESO"),"arresto Program aggiorna solo il suo indicatore");
     check(((PreviewCanvas)Field(window,"program")).BorderColor==Color.Red&&((PreviewCanvas)Field(window,"program")).BackColor==Color.Black&&((PreviewCanvas)Field(window,"preview")).BorderColor==Color.Transparent,"arresto Program torna a fondo nero e cornice rossa");
     check(((TextBox)Field(window,"channelName")).Enabled&&!((TextBox)Field(window,"previewChannelName")).Enabled,"nome modificabile solo per il proprio flusso fermo");
-    if(ProofPath!=null){var sections=window.Controls.Find("MainHeader",true)[0];var parent=sections.Parent;parent.Controls.Remove(sections);sections.Size=new Size(1100,116);sections.CreateControl();using(var image=new Bitmap(1100,116)){sections.DrawToBitmap(image,new Rectangle(0,0,1100,116));image.Save(ProofPath,System.Drawing.Imaging.ImageFormat.Png);}parent.Controls.Add(sections);}
+    if(ProofPath!=null){var sections=window.Controls.Find("MainHeader",true)[0];sections.CreateControl();using(var image=new Bitmap(sections.Width,sections.Height)){sections.DrawToBitmap(image,sections.ClientRectangle);image.Save(ProofPath,System.Drawing.Imaging.ImageFormat.Png);}}
     ((NumericUpDown)Field(window,"width")).Value=1920;((NumericUpDown)Field(window,"height")).Value=1080;
     check((int)typeof(MainWindow).GetProperty("FrameWidth",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(window,null)==128,"Preview mantiene formato attivo con nuove impostazioni differite");
     Call(window,"StopPreviewOutput");check(Field(window,"previewOutput")==null,"Preview può essere arrestato separatamente");

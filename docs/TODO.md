@@ -2,8 +2,7 @@
 Performance
 - [x] Verificare su hardware reale WDM/WASAPI e Dante/ASIO: coppie assegnate e canali silenziosi
 - [x] verificare decodifica e composizione dei MOV usa con ffmpeg (potenziali ottimizzazioni)
-- [x] Cache PNG persistente per progetto, riuso delle miniature in memoria durante i refresh e svuotamento da Impostazioni. Un thread CPU a bassa priorità serve prima le richieste della vista e prepara il resto a player inattivo.
-  - Prova locale con 24 miniature a 128 px, inclusi 6 MOV. Caricamento in 1,96 s a cache fredda e 57 ms a cache calda. Nel test del sender NDI a 1080p50 con dissolvenze, il 95° percentile degli intervalli è stato 21,18 ms senza richieste e 21,27 ms durante la generazione.
+- [x] Cache PNG persistente per progetto, riuso delle miniature in memoria durante i refresh e svuotamento da Impostazioni. Un thread CPU a bassa priorità serve prima le richieste della vista e prepara il resto a player inattivo. Prova locale con 24 miniature a 128 px, inclusi 6 MOV. Caricamento in 1,96 s a cache fredda e 57 ms a cache calda. Nel test del sender NDI a 1080p50 con dissolvenze, il 95° percentile degli intervalli è stato 21,18 ms senza richieste e 21,27 ms durante la generazione.
 
 Funzionalità
 - [x] Monitoraggio della cartella sorgente con pallino rosso e conteggio dei file da aggiornare. Scansione applicata con Aggiorna.
@@ -33,8 +32,8 @@ GUI - UX
 - [x] segnaliamo nell'elenco dei media se il media è un video con una leggerissima evidenziazione grigia nella riga
 - [x] spostiamo i tasti pausa e rewind in basso a sinistra nei riquadri e facciamoli comparire solo se il media è un video, i VUmeter vanno a tutta altezza, leggermente ridotti in larghezza. 
 - [x] nella preview, accanto alla risoluzione, nel caso di un video aggiungiamo la durata
-- inseriamo un indicazione degli FPS per renderci conto di eventuali affaticamenti della riproduzione
-- [ ] stringiamo lo spazio tra i tasti del blocco e il cmapo cerca
+- [x] FPS misurati nelle intestazioni di Preview e Program, distinti per invio NDI e decodifica MOV in riproduzione.
+- [x] Campo Cerca subito sotto i comandi dei blocchi, anche quando i pulsanti vanno su più righe.
 
 
 Documentazione
