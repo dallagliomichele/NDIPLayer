@@ -4,6 +4,16 @@ Documentazione: [utilizzo](docs/UTILIZZO.md), [compilazione](docs/COMPILAZIONE.m
 
 NDIPlayer è un'app per Windows 10/11 x64 con interfaccia in italiano. Manda in onda immagini e video MOV con trasparenza sui flussi NDI indipendenti Preview e Program, utilizzabili con WATCHOUT. Richiede .NET Framework 4.8. L'installer include NDI Runtime 6 e FFmpeg. Per installazione e primi passi, vedi la [guida all'utilizzo](docs/UTILIZZO.md).
 
+## Release 0.14.0 beta
+
+Questa versione facilita la preparazione dei video e la navigazione nella libreria. L'installer è `NDIPlayer-0.14.0-Setup-win-x64.exe`.
+
+- **Avanzamento video.** Trascina la testina sotto la Preview per scorrere il filmato; la barra Program mostra l'avanzamento del video in onda. Entrambe indicano il tempo e la durata e mostrano in grigio le parti esterne all'intervallo selezionato.
+- **Punti di entrata e uscita.** I pulsanti **Punta Entrata** e **Punta Uscita** acquisiscono la posizione corrente della Preview; **Reset intervallo** azzera entrambi i limiti. Il Program parte dal punto di entrata e si ferma all'uscita, oppure ripete l'intervallo se Loop è attivo.
+- **Preparazione in Preview.** I video selezionati si preparano in pausa al punto di entrata. Regolare posizione e scala conserva la posizione corrente e lo stato di pausa dell'anteprima.
+- **Cartella corrente.** La nuova vista mostra i media presenti direttamente nella cartella sorgente; **Tutta la libreria** continua a includere anche le sottocartelle. La barra di scorrimento è stata rivista per le viste elenco e miniature.
+- **Interfaccia.** I menu **File**, **Libreria** e **Impostazioni** raccolgono le rispettive funzioni; il comando di invio in onda si chiama **TAKE**. Le intestazioni dei monitor mostrano gli FPS misurati per NDI e per la decodifica MOV.
+
 ## Release 0.13.16 · 25 novembre 2026
 
 La build di release genera `NDIPlayer-0.13.16-Setup-win-x64.exe` in `dist/`.
