@@ -1,12 +1,14 @@
 # Watchout Image NDI
 
-## Licenza
 
-Il codice del progetto è distribuito con [licenza MIT](LICENSE). Il modulo Companion dispone del proprio [file di licenza](companion-module-ndiplayer/LICENSE). Le dipendenze mantengono le rispettive licenze: FFmpeg è distribuito secondo le condizioni indicate in [FFmpeg-NOTICE](third-party/FFmpeg-NOTICE.txt), mentre NDI Runtime è soggetto alla licenza NDI. Le note e le licenze delle altre dipendenze sono nella cartella [third-party](third-party/).
 
 Documentazione: [utilizzo](docs/UTILIZZO.md), [compilazione](docs/COMPILAZIONE.md), [architettura](docs/ARCHITETTURA.md), [audio](docs/AUDIO.md), [Companion](docs/COMPANION.md), [problemi e verifiche](docs/BUGS.md) e [attività aperte](docs/TODO.md).
 
-NDIPlayer è un'app per Windows 10/11 x64 con interfaccia in italiano. Manda in onda immagini e video MOV con trasparenza sui flussi NDI indipendenti Preview e Program, utilizzabili con WATCHOUT. Richiede .NET Framework 4.8. L'installer include NDI Runtime 6 e FFmpeg. Per installazione e primi passi, vedi la [guida all'utilizzo](docs/UTILIZZO.md).
+NDIPlayer è un'app per Windows 10/11 x64 con interfaccia (per ora) in italiano.
+Manda in onda immagini e video con trasparenza sui flussi NDI indipendenti Preview e Program.
+E' pensata per lavorare con Dataton Watchout, o qualunque altro mediaserver in cui sia più facile aprire un flusso NDI che programmare clip e video dell'ultimo momento.
+
+Richiede .NET Framework 4.8. L'installer include NDI Runtime 6 e FFmpeg. Per installazione e primi passi, vedi la [guida all'utilizzo](docs/UTILIZZO.md).
 
 ## Release 0.14.0 beta
 
@@ -29,7 +31,7 @@ La build di release genera `NDIPlayer-0.13.16-Setup-win-x64.exe` in `dist/`.
 
 ## Stato del progetto
 
-- **Messa in onda.** Flussi Preview e Program con cut, dissolvenze e clear trasparente. I MOV hanno seek in Preview, punti di entrata e uscita, loop, velocità e Autostart per asset. Il Program può attendere Play sul fotogramma di entrata. Le due uscite audio locali supportano WDM/WASAPI e ASIO e hanno vumeter indipendenti.
+- **Messa in onda.** Flussi Preview e Program con cut, dissolvenze e clear trasparente. I video hanno seek in Preview, punti di entrata e uscita, loop, velocità e Autostart per asset. Il Program può attendere Play sul fotogramma di entrata. Le due uscite audio locali supportano WDM/WASAPI e ASIO e hanno vumeter indipendenti.
 - **Libreria e progetti.** Blocchi, numeri di richiamo, ricerca, selezione multipla, cartelle preferite e copie di asset con regolazioni indipendenti. Il monitoraggio della cartella segnala le modifiche, che vengono applicate con **Aggiorna**. I progetti con copie usano il formato `.ndiproj` versione 3.
 - **Rendering e formato NDI.** Direct3D 11 per la composizione delle immagini e le dissolvenze, con ripiego su GDI+. FFmpeg gestisce i MOV. Con i flussi spenti si può usare la risoluzione originale dell'asset in Preview per impostare il formato NDI.
 - **Interfaccia e collaudo.** Modalità scura e indicatori locali verdi per Preview e rossi per Program. Per verificare il segnale ricevuto e la continuità del playout sull'impianto si usa WATCHOUT. [Procedura di collaudo](#collaudo-sullimpianto)
@@ -319,3 +321,8 @@ Per ricostruire, scarica il [redistributable ufficiale](https://downloads.ndi.tv
 Runtime verificato: versione 6.4.0.2, firma Authenticode valida Vizrt AG, SHA-256 `5972CCA54649039318FF5F167FD9940270CAFC09678B01E0C35695382270A144`. Se NDI aggiorna il download, la build si ferma: verificare firma/versione e aggiornare il pin prima di ricostruire.
 
 Per la 0.13.16 è stato generato l'installer con runtime incorporato. La suite della build locale ha superato 439 test con `./bin/Tests.exe --ndi`, incluso l'invio con il runtime NDI reale. Restano da verificare l'installazione e la disinstallazione su Windows pulito e il playout sull'impianto WATCHOUT.
+
+
+## Licenza
+
+Il codice del progetto è distribuito con [licenza MIT](LICENSE). Il modulo Companion dispone del proprio [file di licenza](companion-module-ndiplayer/LICENSE). Le dipendenze mantengono le rispettive licenze: FFmpeg è distribuito secondo le condizioni indicate in [FFmpeg-NOTICE](third-party/FFmpeg-NOTICE.txt), mentre NDI Runtime è soggetto alla licenza NDI. Le note e le licenze delle altre dipendenze sono nella cartella [third-party](third-party/).
