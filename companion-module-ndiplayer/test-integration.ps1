@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 param([string]$NodePath='node')
 $ErrorActionPreference='Stop'
 $moduleDir=$PSScriptRoot

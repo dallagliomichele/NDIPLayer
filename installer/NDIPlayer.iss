@@ -1,3 +1,4 @@
+; SPDX-License-Identifier: MIT
 #ifndef RuntimeFile
   #error RuntimeFile must point to the verified official NDI 6 redistributable
 #endif
@@ -40,6 +41,7 @@ Source: "..\bin\WatchoutImageNDI.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\AUDIO.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\COMPANION.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\video\*"; DestDir: "{app}\video"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\third-party\FFmpeg-NOTICE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "NOTICE.txt"; DestDir: "{app}"; Flags: ignoreversion

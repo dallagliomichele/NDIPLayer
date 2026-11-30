@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 [CmdletBinding(PositionalBinding=$false)]
 param(
     [string]$RuntimeFile,

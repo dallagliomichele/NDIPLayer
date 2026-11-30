@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import net from 'node:net'
 import { EventEmitter } from 'node:events'
 import { StringDecoder } from 'node:string_decoder'

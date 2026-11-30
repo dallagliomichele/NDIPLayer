@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export const simpleCommands = [
  ['prev', 'PREV', 'File precedente · Preview'],
  ['next', 'NEXT', 'File successivo · Preview'],

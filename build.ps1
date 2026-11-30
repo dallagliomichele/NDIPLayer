@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 param(
     [string]$VersionIncrement = 'patch',
     [switch]$NoBump,

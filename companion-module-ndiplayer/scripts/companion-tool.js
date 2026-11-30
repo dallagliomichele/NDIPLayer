@@ -1,4 +1,5 @@
-﻿import { copyFileSync, unlinkSync, constants } from 'node:fs'
+﻿// SPDX-License-Identifier: MIT
+import { copyFileSync, unlinkSync, constants } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'

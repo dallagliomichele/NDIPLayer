@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 namespace ImageNdi {
 public enum EscapeAction {None,Fade,Cut}
 public sealed class EscapeGesture {

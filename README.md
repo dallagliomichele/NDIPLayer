@@ -1,5 +1,9 @@
 # Watchout Image NDI
 
+## Licenza
+
+Il codice del progetto è distribuito con [licenza MIT](LICENSE). Il modulo Companion dispone del proprio [file di licenza](companion-module-ndiplayer/LICENSE). Le dipendenze mantengono le rispettive licenze: FFmpeg è distribuito secondo le condizioni indicate in [FFmpeg-NOTICE](third-party/FFmpeg-NOTICE.txt), mentre NDI Runtime è soggetto alla licenza NDI. Le note e le licenze delle altre dipendenze sono nella cartella [third-party](third-party/).
+
 Documentazione: [utilizzo](docs/UTILIZZO.md), [compilazione](docs/COMPILAZIONE.md), [architettura](docs/ARCHITETTURA.md), [audio](docs/AUDIO.md), [Companion](docs/COMPANION.md), [problemi e verifiche](docs/BUGS.md) e [attività aperte](docs/TODO.md).
 
 NDIPlayer è un'app per Windows 10/11 x64 con interfaccia in italiano. Manda in onda immagini e video MOV con trasparenza sui flussi NDI indipendenti Preview e Program, utilizzabili con WATCHOUT. Richiede .NET Framework 4.8. L'installer include NDI Runtime 6 e FFmpeg. Per installazione e primi passi, vedi la [guida all'utilizzo](docs/UTILIZZO.md).

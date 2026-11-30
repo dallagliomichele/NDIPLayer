@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 param([string]$Archive)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent

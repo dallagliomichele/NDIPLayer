@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # With -DiscardFrames, FFmpeg writes rawvideo to NUL and the Hap worker
 # discards pixels after readback. The default measures the BGRA pipe and
 # saves first-frame samples for comparison with the software paths.

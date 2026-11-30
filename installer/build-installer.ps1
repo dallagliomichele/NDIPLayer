@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 param(
     [Parameter(Mandatory=$true)][string]$RuntimeFile,
     [Parameter(Mandatory=$true)][string]$IsccPath,

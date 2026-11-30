@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { InstanceBase, InstanceStatus } from '@companion-module/base'
 import { NDIPlayerClient } from './client.js'
 import { buildActions, buildPresets } from './definitions.js'
