@@ -25,6 +25,12 @@ static class VideoTests {
    using(var poster=Renderer.LoadBitmap(mp4))check(poster.Width==640&&poster.Height==320,"miniatura MP4 viene decodificata");
    var mp4Initial=Renderer.Render(mp4,16,16,new Placement());
    using(var video=new VideoSession(mp4,16,16,10,new Placement(),false,mp4Initial))check(SpinWait.SpinUntil(()=>video.Ended,5000)&&video.Error==null&&video.DecodedFrames>=3,"MP4 viene riprodotto fino alla fine");
+   string mxf=Path.Combine(dir,"clip maiuscolo.MXF");
+   using(var make=VideoTools.Start("-f lavfi -i \"color=c=blue:s=720x576:r=25:d=0.4\" -an -c:v mpeg2video -y "+VideoTools.Quote(mxf))){string error=make.StandardError.ReadToEnd();make.WaitForExit();check(make.ExitCode==0,"genera MXF reale per prove catalogo e decoder");}
+   check(Library.Scan(dir,new List<string>()).Contains(mxf)&&Library.Displayable(mxf)&&VideoTools.IsVideo(mxf),"catalogo e riconoscimento video includono MXF anche maiuscolo");
+   using(var poster=Renderer.LoadBitmap(mxf))check(poster.Width>0&&poster.Height>0,"miniatura MXF viene decodificata");
+   var mxfInitial=Renderer.Render(mxf,16,16,new Placement());
+   using(var video=new VideoSession(mxf,16,16,25,new Placement(),false,mxfInitial))check(SpinWait.SpinUntil(()=>video.Ended,5000)&&video.Error==null&&video.DecodedFrames>=3,"MXF viene riprodotto fino alla fine");
    using(var poster=Renderer.LoadBitmap(path))check(poster.Width==640&&poster.Height==320&&poster.GetPixel(320,160).A>=120&&poster.GetPixel(320,160).A<=130,"poster MOV mantiene proporzioni e alpha");
    foreach(string codec in new[]{"libopenh264","prores_ks"}){
     string clip=Path.Combine(dir,codec+".mov");string options=codec=="libopenh264"?"-pix_fmt yuv420p -b:v 500k":"-profile:v 4 -alpha_bits 16 -pix_fmt yuva444p10le";
