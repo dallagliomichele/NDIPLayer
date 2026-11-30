@@ -86,8 +86,9 @@ public static class Renderer {
  }
 }
 public static class Library {
- static readonly HashSet<string> Formats=new HashSet<string>(StringComparer.OrdinalIgnoreCase){".png",".jpg",".jpeg",".bmp",".gif",".tif",".tiff",".ico",".mov"};
- public static bool Displayable(string path){try{return Formats.Contains(Path.GetExtension(path))&&!Excluded(path,File.Exists(path)?File.GetAttributes(path):FileAttributes.Normal);}catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}}
+ static readonly HashSet<string> Formats=new HashSet<string>(StringComparer.OrdinalIgnoreCase){".png",".jpg",".jpeg",".bmp",".gif",".tif",".tiff",".ico"};
+ static bool Supported(string path){return Formats.Contains(Path.GetExtension(path))||VideoTools.IsVideo(path);}
+ public static bool Displayable(string path){try{return Supported(path)&&!Excluded(path,File.Exists(path)?File.GetAttributes(path):FileAttributes.Normal);}catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}}
  static bool Excluded(string path,FileAttributes attributes){string name=Path.GetFileName(path);
   return (attributes&FileAttributes.Hidden)!=0 || name.StartsWith("._",StringComparison.Ordinal) || name.StartsWith(".-",StringComparison.Ordinal) ||
    ((attributes&FileAttributes.Directory)!=0&&(name.StartsWith(".",StringComparison.Ordinal)||String.Equals(name,"__MACOSX",StringComparison.OrdinalIgnoreCase)));
@@ -95,7 +96,7 @@ public static class Library {
  public static List<string> Scan(string root,List<string> warnings) {
   var found=new List<string>(); var dirs=new Stack<string>(); dirs.Push(root);
   while(dirs.Count>0) {string d=dirs.Pop(); try {foreach(var f in Directory.GetFiles(d)) {
-    if(!Formats.Contains(Path.GetExtension(f)))continue;
+    if(!Supported(f))continue;
     try{if(!Excluded(f,File.GetAttributes(f)))found.Add(f);}catch(UnauthorizedAccessException e){warnings.Add(e.Message);}catch(IOException e){warnings.Add(e.Message);}
    }
    foreach(var sub in Directory.GetDirectories(d)) {

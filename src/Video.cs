@@ -10,7 +10,7 @@ public interface IAudioVideoSource {double ActivateAudio(double fade);double Fad
 public interface IFrameSource:IDisposable {byte[] ReadFrame();string Error {get;}}
 public sealed class VideoCue {public double InSeconds {get;set;} public double OutSeconds {get;set;} public bool AutoStart {get;set;} public VideoCue(){AutoStart=true;}public void Validate(){if(Double.IsNaN(InSeconds)||Double.IsInfinity(InSeconds)||InSeconds<0||Double.IsNaN(OutSeconds)||Double.IsInfinity(OutSeconds)||OutSeconds<0||OutSeconds>0&&OutSeconds<=InSeconds)throw new ArgumentException("Punti di entrata e uscita video non validi.");}}
 public static class VideoTools {
- public static bool IsVideo(string path){return String.Equals(Path.GetExtension(path),".mov",StringComparison.OrdinalIgnoreCase);}
+ public static bool IsVideo(string path){string extension=Path.GetExtension(path);return String.Equals(extension,".mov",StringComparison.OrdinalIgnoreCase)||String.Equals(extension,".mp4",StringComparison.OrdinalIgnoreCase);}
  public static string Executable {get{string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"video","ffmpeg.exe");if(!File.Exists(path))throw new FileNotFoundException("Componente video assente: reinstalla NDIPlayer con il nuovo installer.",path);return path;}}
  public static string Quote(string value){return "\""+value.Replace("\"","\\\"")+"\"";}
  public static Process Start(string arguments){var process=new Process{StartInfo=new ProcessStartInfo(Executable,"-hide_banner -loglevel error -nostdin -threads 2 "+arguments){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true}};process.Start();return process;}
@@ -19,8 +19,8 @@ public static class VideoTools {
   using(var process=Start("-i "+Quote(path)+" -map 0:v:0 -an -sn -dn -vf \"scale=w='max(1,round(iw*sar))':h=ih,setsar=1,scale=640:640:force_original_aspect_ratio=decrease\" -frames:v 1 -c:v png -threads 1 -f image2pipe pipe:1")){
    if(lowPriority)try{process.PriorityClass=ProcessPriorityClass.BelowNormal;}catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
    var errors=process.StandardError.ReadToEndAsync();var bytes=new MemoryStream();var copy=process.StandardOutput.BaseStream.CopyToAsync(bytes);
-   if(!copy.Wait(10000)){try{process.Kill();}catch(InvalidOperationException){}throw new IOException("Tempo scaduto durante la lettura del MOV.");}process.WaitForExit();
-   if(process.ExitCode!=0||bytes.Length==0)throw new IOException("MOV non leggibile: "+errors.Result);bytes.Position=0;using(bytes)using(var image=Image.FromStream(bytes))return new Bitmap(image);
+   if(!copy.Wait(10000)){try{process.Kill();}catch(InvalidOperationException){}throw new IOException("Tempo scaduto durante la lettura del video.");}process.WaitForExit();
+   if(process.ExitCode!=0||bytes.Length==0)throw new IOException("Video non leggibile: "+errors.Result);bytes.Position=0;using(bytes)using(var image=Image.FromStream(bytes))return new Bitmap(image);
   }
  }
  public static string Filter(int w,int h,int fps,Placement placement,double speed=1){string scale=placement.Scale.ToString("0.########",CultureInfo.InvariantCulture),tempo=speed.ToString("0.########",CultureInfo.InvariantCulture);return "[0:v:0]scale=w='max(1,round(iw*sar))':h=ih,setsar=1,setpts=PTS/"+tempo+",fps="+fps+":eof_action=pass,scale=w='max(1,round(iw*min("+w+"/iw,"+h+"/ih)*"+scale+"))':h='max(1,round(ih*min("+w+"/iw,"+h+"/ih)*"+scale+"))',setsar=1,format=bgra[clip];color=c=black@0:s="+w+"x"+h+":r="+fps+",format=bgra[bg];[bg][clip]overlay=x='(W-w)/2+"+placement.X+"':y='(H-h)/2+"+placement.Y+"':shortest=1:format=auto,format=bgra[out]";}

@@ -27,7 +27,6 @@ public class PreviewCanvas:Control {
  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(e.Button==MouseButtons.Left)CancelInteraction();}
  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(!Capture)CancelInteraction();}
  protected override void OnResize(EventArgs e){CancelInteraction();base.OnResize(e);}
- protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);if(InteractionEnabled&&image!=null)Focus();}
  protected override void OnMouseWheel(MouseEventArgs e){base.OnMouseWheel(e);var frame=FrameBounds(ClientSize,frameWidth,frameHeight,ShowFooter,ShowResolutionText);if(!InteractionEnabled||image==null||dragging||!frame.Contains(e.Location))return;if(ZoomRequested!=null)ZoomRequested(this,new PreviewZoomEventArgs(e.Delta,(ModifierKeys&Keys.Shift)!=0,new PointF((e.X-frame.Left)*(float)frameWidth/frame.Width,(e.Y-frame.Top)*(float)frameHeight/frame.Height)));}
  public static Rectangle FrameBounds(Size viewport,int width,int height){return FrameBounds(viewport,width,height,true);}
  public static Rectangle FrameBounds(Size viewport,int width,int height,bool showFooter){return FrameBounds(viewport,width,height,showFooter,true);}

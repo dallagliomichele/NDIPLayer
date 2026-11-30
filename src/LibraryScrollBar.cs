@@ -7,12 +7,20 @@ namespace ImageNdi {
 internal sealed class LibraryScrollBar : Control {
  const int VerticalBar = 1, VerticalBarObject = -5, UnavailableOrHidden = 0x18001;
  const int ScrollRangePagePosition = 7, ListScroll = 0x1014, MouseWheelMessage = 0x020A;
- readonly BrowserListView view;
+ Control view;
  ScrollInfo scroll;
  bool hovered, dragging;
  int dragOffset;
 
  internal LibraryScrollBar(BrowserListView view) {
+  Initialize(view);
+  view.ScrollLayoutChanged += Synchronize;
+ }
+ internal LibraryScrollBar(BlockListBox view) {
+  Initialize(view);
+  view.ScrollLayoutChanged += Synchronize;
+ }
+ void Initialize(Control view) {
   this.view = view;
   Name = "LibraryVerticalScrollBar";
   AccessibleName = "Scorrimento verticale della libreria";
@@ -23,7 +31,6 @@ internal sealed class LibraryScrollBar : Control {
   SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
    ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
   view.BackColorChanged += delegate { Invalidate(); };
-  view.ScrollLayoutChanged += Synchronize;
  }
 
  // Cover only the native gutter. Windows still lays out and scrolls the list.
@@ -136,9 +143,17 @@ internal sealed class LibraryScrollBar : Control {
 
  void MoveTo(long position) {
   long delta = Math.Min(scroll.LastPosition, Math.Max(scroll.Minimum, position)) - scroll.Position;
-  if (delta == 0 || view.VirtualListSize == 0) return;
+  if (delta == 0) return;
+  var blocks = view as BlockListBox;
+  if (blocks != null) {
+   SendMessage(view.Handle, 0x0197, (IntPtr)(scroll.Position + delta), IntPtr.Zero);
+   Synchronize();
+   return;
+  }
+  var list = (BrowserListView)view;
+  if (list.VirtualListSize == 0) return;
   // Report view exposes row units. Icon view exposes pixels.
-  if (view.View == View.Details) delta *= view.GetItemRect(0).Height;
+  if (list.View == View.Details) delta *= list.GetItemRect(0).Height;
   SendMessage(view.Handle, ListScroll, IntPtr.Zero, (IntPtr)delta);
  }
 

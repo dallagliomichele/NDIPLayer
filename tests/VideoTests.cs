@@ -19,6 +19,12 @@ static class VideoTests {
    string path=Path.Combine(dir,"clip con spazi è.mov");
    using(var make=VideoTools.Start("-f lavfi -i \"color=c=red@0.5:s=32x16:r=10:d=0.4,format=argb\" -an -c:v qtrle -y "+VideoTools.Quote(path))){var error=make.StandardError.ReadToEnd();make.WaitForExit();check(make.ExitCode==0,"genera MOV reale con canale alpha per prove decoder");}
    check(Library.Scan(dir,new List<string>()).Contains(path),"browser include MOV e conserva filtri catalogo");
+   string mp4=Path.Combine(dir,"clip maiuscolo.MP4");
+   using(var make=VideoTools.Start("-f lavfi -i \"color=c=blue:s=32x16:r=10:d=0.4\" -an -c:v libopenh264 -pix_fmt yuv420p -y "+VideoTools.Quote(mp4))){string error=make.StandardError.ReadToEnd();make.WaitForExit();check(make.ExitCode==0,"genera MP4 reale per prove catalogo e decoder");}
+   check(Library.Scan(dir,new List<string>()).Contains(mp4)&&Library.Displayable(mp4)&&VideoTools.IsVideo(mp4),"catalogo e riconoscimento video includono MP4 anche maiuscolo");
+   using(var poster=Renderer.LoadBitmap(mp4))check(poster.Width==640&&poster.Height==320,"miniatura MP4 viene decodificata");
+   var mp4Initial=Renderer.Render(mp4,16,16,new Placement());
+   using(var video=new VideoSession(mp4,16,16,10,new Placement(),false,mp4Initial))check(SpinWait.SpinUntil(()=>video.Ended,5000)&&video.Error==null&&video.DecodedFrames>=3,"MP4 viene riprodotto fino alla fine");
    using(var poster=Renderer.LoadBitmap(path))check(poster.Width==640&&poster.Height==320&&poster.GetPixel(320,160).A>=120&&poster.GetPixel(320,160).A<=130,"poster MOV mantiene proporzioni e alpha");
    foreach(string codec in new[]{"libopenh264","prores_ks"}){
     string clip=Path.Combine(dir,codec+".mov");string options=codec=="libopenh264"?"-pix_fmt yuv420p -b:v 500k":"-profile:v 4 -alpha_bits 16 -pix_fmt yuva444p10le";

@@ -54,6 +54,7 @@ static class FeatureTests {
     browser.SetFiles(new List<string>());check(browser.SelectedPath==null&&browser.Count==0,"cartella vuota rimuove selezione precedente");
    }
    CheckLibraryScrollBar(dir,check);
+   CheckBlockScrollBar(check);
   }finally{Directory.Delete(dir,true);}
   string catalog=Path.Combine(Path.GetTempPath(),"NDIPlayer-filter-"+Guid.NewGuid());Directory.CreateDirectory(catalog);
   try{
@@ -114,6 +115,18 @@ static class FeatureTests {
     Application.DoEvents();
     check(!bar.Visible,mode+": la barra sparisce quando il contenuto rientra");
    }
+  }
+ }
+ static void CheckBlockScrollBar(Action<bool,string> check){
+  if(SystemInformation.HighContrast)return;
+  using(var form=new Form{ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,Location=new Point(-3000,-3000),ClientSize=new Size(200,180)})
+  using(var list=new BlockListBox{Dock=DockStyle.Fill}){
+   form.Controls.Add(list);var bar=new LibraryScrollBar(list);form.Controls.Add(bar);bar.BringToFront();
+   for(int i=0;i<100;i++)list.Items.Add("Blocco "+i);form.Show();Application.DoEvents();
+   check(bar.Visible,"barra personalizzata visibile nella lista blocchi");
+   int x=bar.Width/2;SendMessage(bar.Handle,0x0201,(IntPtr)1,(IntPtr)((bar.Height-2)<<16|x));SendMessage(bar.Handle,0x0202,IntPtr.Zero,(IntPtr)((bar.Height-2)<<16|x));
+   check(list.TopIndex>0,"clic sulla barra scorre la lista blocchi");
+   list.Items.Clear();list.Items.Add("Blocco");Application.DoEvents();check(!bar.Visible,"barra blocchi nascosta quando il contenuto rientra");
   }
  }
  sealed class ControlledSender:IVideoSender {
