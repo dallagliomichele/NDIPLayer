@@ -63,6 +63,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Build test fallita' }
 & .\bin\Tests.exe
 if ($LASTEXITCODE -ne 0) { throw 'Test falliti' }
 Move-Item -LiteralPath $stagedApp -Destination (Join-Path $PSScriptRoot 'bin\WatchoutImageNDI.exe') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination (Join-Path $PSScriptRoot 'bin\LICENSE') -Force
 if (!$noBumpRequested) {
     [IO.File]::WriteAllText($nextFile, "$next`n", [Text.Encoding]::ASCII)
     [IO.File]::Replace($nextFile, $versionFile, $backupFile)
