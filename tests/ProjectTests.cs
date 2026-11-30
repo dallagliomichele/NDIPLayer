@@ -126,10 +126,15 @@ static class ProjectTests {
      check((int)typeof(MainWindow).GetProperty("FrameWidth",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(window,null)==128,"preview usa dimensione attiva mentre formato nuovo è differito");
     }finally{Set(window,"output",null);output.Dispose();}
    }
+   using(var desktop=new Panel{Size=new Size(1800,1000)})
    using(var responsive=new MainWindow(Path.Combine(dir,"responsive.json"))){
+    // Top-level windows are capped by the desktop's maximum tracking size,
+    // including later resizes. A child form exercises the same layout without
+    // depending on the CI runner's screen resolution.
+    responsive.TopLevel=false;
+    desktop.Controls.Add(responsive);
+    desktop.CreateControl();
     responsive.ShowInTaskbar=false;
-    // Show can constrain the initial bounds to the runner's desktop. Start small
-    // deliberately, then set both test sizes after the window has been shown.
     responsive.Size=responsive.MinimumSize;
     responsive.Show();
     responsive.Size=new Size(1600,900);
@@ -138,7 +143,7 @@ static class ProjectTests {
     int wideHeight=operations.Height;
     var groups=operations.Controls.Cast<Control>().Where(c=>c is GroupBox).ToArray();
     check(responsive.Size==new Size(1600,900)&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),
-          "barra comandi visibile alla dimensione ampia esplicita");
+          "barra comandi visibile alla dimensione ampia esplicita (finestra "+responsive.Size+", barra "+operations.ClientSize+")");
     responsive.Size=new Size(1150,650);
     Application.DoEvents();
     string layout=" (finestra "+responsive.Size+", barra "+operations.ClientSize+", altezza ampia "+wideHeight+")";

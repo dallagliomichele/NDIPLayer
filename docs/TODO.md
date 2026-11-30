@@ -16,7 +16,6 @@ Funzionalità
 
 
 
-
 GUI - UX
 - [x] Modalità scura selezionabile nelle Impostazioni e salvata localmente.
 - [x] Fascia superiore dei monitor con stato NDI e pulsante di avvio/arresto.
@@ -34,12 +33,11 @@ GUI - UX
 - [x] nella preview, accanto alla risoluzione, nel caso di un video aggiungiamo la durata
 - [x] FPS misurati nelle intestazioni di Preview e Program, distinti per invio NDI e decodifica MOV in riproduzione.
 - [x] Campo Cerca subito sotto i comandi dei blocchi, anche quando i pulsanti vanno su più righe.
-
-
-Documentazione
-- aggiungiamo i tooltip a tutti i bottoni, si attivano dopo 2s di mouse over
+- [ ] Versione Inglese!
+- [ ] aggiungiamo i tooltip a tutti i bottoni, si attivano dopo 2s di mouse over
 
 
 Companion:
-- [ ] feedback tasto TAKE che lo colora di rosso se è abilitato, 
-- [ ] 
+- [x] feedback tasto TAKE che lo colora di rosso se è abilitato
+- [x] azioni companion con Feedback per abilitare/disabilitare flusso NDI
+- [x] tasto per play/pause in toggle con feedback

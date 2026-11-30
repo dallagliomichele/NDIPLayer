@@ -29,6 +29,24 @@ public partial class MainWindow {
    case "NEXT":case "PREV":remoteSelecting=true;try{remoteNumber="";remoteInvalid=false;RefreshRemoteNumber();return files.Navigate(command.Name=="NEXT"?1:-1)?"OK "+command.Name:"ERR Estremo elenco";}finally{remoteSelecting=false;}
    case "NEXT_BLOCK":case "PREV_BLOCK":return NavigateRemoteBlock(command.Name=="NEXT_BLOCK"?1:-1);
    case "GO":if(remoteInvalid||remoteNumber.Length>0)return "ERR Confermare un numero valido con ENTER o SELECT";if(output==null||output.Error!=null)return "ERR Program non attivo";if(pending==null||selectedSource==null||selected==null)return "ERR Nessuna selezione valida";return Cue(false)?"OK GO":"ERR "+status.Text;
+   case "CONTROL_STATUS":return "OK CONTROL_STATUS "+(output!=null&&output.Error==null?"1":"0")+" "+(CompanionTakeReady()?"1":"0")+" "+(previewOutput!=null&&previewOutput.Error==null?"1":"0");
+   case "NDI_START":case "NDI_STOP":case "NDI_TOGGLE":
+    bool enableNdi=command.Name=="NDI_START"||(command.Name=="NDI_TOGGLE"&&output==null);
+    if(command.Name=="NDI_TOGGLE"||(command.Name=="NDI_START"&&output==null)||(command.Name=="NDI_STOP"&&output!=null))ToggleOutput(false);
+    if(enableNdi&&(output==null||output.Error!=null))return "ERR "+(programStartError??"Program non attivo: arresta e riavvia NDI");
+    return "OK "+command.Name;
+   case "NDI_PREVIEW_START":case "NDI_PREVIEW_STOP":case "NDI_PREVIEW_TOGGLE":
+    bool enablePreview=command.Name=="NDI_PREVIEW_START"||(command.Name=="NDI_PREVIEW_TOGGLE"&&previewOutput==null);
+    try{
+     if(enablePreview){if(previewOutput==null){previewStartError=null;StartPreviewOutput();}if(previewOutput.Error!=null)return "ERR Preview non attivo: arresta e riavvia NDI";}
+     else if(previewOutput!=null)StopPreviewOutput();
+     return "OK "+command.Name;
+    }catch(Exception e){previewStartError=e.Message;SetOutputControlLock();return "ERR "+e.Message;}finally{RefreshOutputIndicators();}
+   case "PLAY_PAUSE":
+    if(output==null||output.Error!=null)return "ERR Program non attivo";
+    var toggleVideo=output.CurrentVideo;if(toggleVideo==null)return "ERR Nessun video in onda";
+    string toggleResult=ControlProgramVideo(toggleVideo.Paused||toggleVideo.Ended);
+    return toggleResult.StartsWith("OK ")?"OK PLAY_PAUSE":toggleResult;
    case "PLAY":case "PAUSE":return ControlProgramVideo(command.Name=="PLAY");
    case "RESTART":if(output==null||output.Error!=null)return "ERR Program non attivo";if(output.CurrentVideo==null)return "ERR Nessun video in onda";return RestartVideoCore(true,null,false)?"OK RESTART":"ERR Riavvio video fallito";
    case "VIDEO_STATUS":return ProgramVideoStatus();
@@ -36,7 +54,8 @@ public partial class MainWindow {
    case "CLEAR_FADE":case "CLEAR_CUT":if(output==null||output.Error!=null)return "ERR Program non attivo";ClearProgramWithFade(command.Name=="CLEAR_CUT");return "OK "+command.Name;
   }return "ERR Comando non supportato";
  }
- string ControlProgramVideo(bool play){if(output==null||output.Error!=null)return "ERR Program non attivo";var video=output.CurrentVideo;if(video==null)return "ERR Nessun video in onda";if(play){if(video.Paused)video.SetPaused(false);else if(video.Ended){RestartVideo(true,null);}}else if(!video.Ended)video.SetPaused(true);programTransport.SetVideo(output.CurrentVideo);return play?"OK PLAY":"OK PAUSE";}
+ bool CompanionTakeReady(){return !remoteInvalid&&remoteNumber.Length==0&&output!=null&&output.Error==null&&pending!=null&&selectedSource!=null&&selected!=null;}
+ string ControlProgramVideo(bool play){if(output==null||output.Error!=null)return "ERR Program non attivo";var video=output.CurrentVideo;if(video==null)return "ERR Nessun video in onda";if(play){if(video.Paused)video.SetPaused(false);else if(video.Ended){if(!RestartVideoCore(true,null,false))return "ERR Riavvio video fallito";}}else if(!video.Ended)video.SetPaused(true);programTransport.SetVideo(output.CurrentVideo);return play?"OK PLAY":"OK PAUSE";}
  string SelectRemoteNumber(string number){remoteNumber=number;remoteSelecting=true;try{string message;if(!SelectNumber(number,out message)){remoteInvalid=true;RefreshRemoteNumber();return "ERR "+message;}remoteNumber="";remoteInvalid=false;RefreshRemoteNumber();return "OK SELECT "+number;}finally{remoteSelecting=false;}}
  string NavigateRemoteBlock(int direction){int current=settings.Blocks.FindIndex(b=>b.Id==settings.ActiveBlockId),next=current+direction;if(next<0||next>=settings.Blocks.Count)return "ERR Estremo blocchi";remoteSelecting=true;try{remoteNumber="";remoteInvalid=false;RefreshRemoteNumber();settings.ActiveBlockId=settings.Blocks[next].Id;search.Clear();RefreshBlocks();RefreshVisible();files.SelectFirst();Save();return "OK BLOCK "+settings.Blocks[next].Name;}finally{remoteSelecting=false;}}
  string ProgramVideoStatus(){if(output==null||output.Error!=null)return "OK VIDEO_STATUS unavailable ?";var video=output.CurrentVideo;if(video==null)return "OK VIDEO_STATUS none ?";var clock=output.ReadSentPlayback();string state=video.Ended?"ended":video.Paused?"paused":"playing";string remaining=clock!=null&&clock.Path==video.Path&&clock.Ready&&clock.Duration>0?clock.Remaining.ToString("F1",System.Globalization.CultureInfo.InvariantCulture):"?";return "OK VIDEO_STATUS "+state+" "+remaining;}

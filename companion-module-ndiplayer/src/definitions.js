@@ -12,6 +12,13 @@ export const simpleCommands = [
  ['clear_cut', 'CLEAR_CUT', 'Clear Program · cut'],
  ['play', 'PLAY', 'Play video · Program'],
  ['pause', 'PAUSE', 'Pausa video · Program'],
+ ['ndi_start', 'NDI_START', 'Avvia flusso NDI · Program'],
+ ['ndi_stop', 'NDI_STOP', 'Arresta flusso NDI · Program'],
+ ['ndi_toggle', 'NDI_TOGGLE', 'Avvia/arresta flusso NDI · Program'],
+ ['ndi_preview_start', 'NDI_PREVIEW_START', 'Avvia flusso NDI · Preview'],
+ ['ndi_preview_stop', 'NDI_PREVIEW_STOP', 'Arresta flusso NDI · Preview'],
+ ['ndi_preview_toggle', 'NDI_PREVIEW_TOGGLE', 'Avvia/arresta flusso NDI · Preview'],
+ ['play_pause', 'PLAY_PAUSE', 'Play/pausa toggle · Program'],
  ['restart', 'RESTART', 'Restart video Program'],
 ]
 export function buildActions(send) {
@@ -50,7 +57,23 @@ export function buildPresets(label) {
  button('next', 'File successivo', 'NEXT', 0x17436b, 'next', {}, 'nav')
  button('prev_block', 'Blocco precedente', 'BLOCCO\nPREV', 0x50357b, 'prev_block', {}, 'nav')
  button('next_block', 'Blocco successivo', 'BLOCCO\nNEXT', 0x50357b, 'next_block', {}, 'nav')
- button('go', 'Manda in onda la selezione', 'GO', 0x126b36, 'go')
+ button('go', 'Manda in onda la selezione', 'TAKE', 0x404040, 'go')
+ presets.go.feedbacks.unshift({ feedbackId: 'take_ready', options: {}, style: { bgcolor: 0xbe0000, color: 0xffffff } })
+ button('ndi_start', 'Avvia flusso NDI Program', 'NDI\nON', 0x17436b, 'ndi_start')
+ button('ndi_stop', 'Arresta flusso NDI Program', 'NDI\nOFF', 0x17436b, 'ndi_stop')
+ button('ndi_toggle', 'Avvia/arresta flusso NDI Program', 'NDI\nON/OFF', 0x404040, 'ndi_toggle')
+ for (const id of ['ndi_start', 'ndi_stop', 'ndi_toggle']) presets[id].feedbacks.unshift({ feedbackId: 'ndi_program', options: { on_color: 0x126b36, off_color: 0x9b1d20 } })
+ button('ndi_preview_start', 'Avvia flusso NDI Preview', 'PREVIEW\nNDI ON', 0x404040, 'ndi_preview_start')
+ button('ndi_preview_stop', 'Arresta flusso NDI Preview', 'PREVIEW\nNDI OFF', 0x404040, 'ndi_preview_stop')
+ button('ndi_preview_toggle', 'Avvia/arresta flusso NDI Preview', 'PREVIEW\nNDI ON/OFF', 0x404040, 'ndi_preview_toggle')
+ for (const id of ['ndi_preview_start', 'ndi_preview_stop', 'ndi_preview_toggle']) presets[id].feedbacks.unshift({ feedbackId: 'ndi_preview', options: { on_color: 0x126b36, off_color: 0x9b1d20 } })
+ button('ndi_preview_status', 'Stato flusso NDI Preview', 'NDI\nPREVIEW', 0x404040, null, {}, 'info')
+ presets.ndi_preview_status.feedbacks.unshift({ feedbackId: 'ndi_preview', options: { on_color: 0x126b36, off_color: 0x9b1d20 } })
+ button('play_pause', 'Play/pausa toggle Program', 'PLAY/PAUSE', 0x404040, 'play_pause')
+ presets.play_pause.feedbacks.unshift(
+  { feedbackId: 'video_playing', options: {}, style: { bgcolor: 0x29a35a, color: 0xffffff } },
+  { feedbackId: 'video_paused', options: {}, style: { bgcolor: 0xe2a600, color: 0xffffff } },
+  { feedbackId: 'video_ended', options: {}, style: { bgcolor: 0x9b1d20, color: 0xffffff } })
  button('play', 'Riprende il video in Program', 'PLAY', 0x126b36, 'play')
  button('pause', 'Mette in pausa il video in Program', 'PAUSE', 0x7a5a00, 'pause')
  button('restart', 'Riavvia il video in Program', 'RESTART', 0x17436b, 'restart')
