@@ -126,7 +126,32 @@ static class ProjectTests {
      check((int)typeof(MainWindow).GetProperty("FrameWidth",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(window,null)==128,"preview usa dimensione attiva mentre formato nuovo è differito");
     }finally{Set(window,"output",null);output.Dispose();}
    }
-   using(var responsive=new MainWindow(Path.Combine(dir,"responsive.json"))){responsive.ShowInTaskbar=false;responsive.Show();var operations=responsive.Controls.Find("OperationControls",true)[0];int wideHeight=operations.Height;responsive.Size=new Size(1150,650);Application.DoEvents();var groups=operations.Controls.Cast<Control>().Where(c=>c is GroupBox).ToArray();check(operations.Height>wideHeight&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),"barra comandi si riordina senza nascondere gruppi alla dimensione minima");check(operations.Controls.Find("ServiceSummary",true).Length==0&&!((FlowLayoutPanel)operations).AutoScroll&&((Control)Get(responsive,"monitorSplit")).Dock==DockStyle.Fill,"footer rimosso e monitor adattabili senza barre di scorrimento");responsive.Size=new Size(1600,900);Application.DoEvents();check(operations.Height==wideHeight&&groups.All(g=>g.Right<=operations.ClientSize.Width&&g.Bottom<=operations.ClientSize.Height),"barra comandi torna compatta allargando la finestra");responsive.Hide();}
+   using(var responsive=new MainWindow(Path.Combine(dir,"responsive.json"))){
+    responsive.ShowInTaskbar=false;
+    // Show can constrain the initial bounds to the runner's desktop. Start small
+    // deliberately, then set both test sizes after the window has been shown.
+    responsive.Size=responsive.MinimumSize;
+    responsive.Show();
+    responsive.Size=new Size(1600,900);
+    Application.DoEvents();
+    var operations=responsive.Controls.Find("OperationControls",true)[0];
+    int wideHeight=operations.Height;
+    var groups=operations.Controls.Cast<Control>().Where(c=>c is GroupBox).ToArray();
+    check(responsive.Size==new Size(1600,900)&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),
+          "barra comandi visibile alla dimensione ampia esplicita");
+    responsive.Size=new Size(1150,650);
+    Application.DoEvents();
+    string layout=" (finestra "+responsive.Size+", barra "+operations.ClientSize+", altezza ampia "+wideHeight+")";
+    check(operations.Height>wideHeight&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),
+          "barra comandi si riordina senza nascondere gruppi alla dimensione minima"+layout);
+    check(operations.Controls.Find("ServiceSummary",true).Length==0&&!((FlowLayoutPanel)operations).AutoScroll&&((Control)Get(responsive,"monitorSplit")).Dock==DockStyle.Fill,
+          "footer rimosso e monitor adattabili senza barre di scorrimento");
+    responsive.Size=new Size(1600,900);
+    Application.DoEvents();
+    check(operations.Height==wideHeight&&groups.All(g=>g.Right<=operations.ClientSize.Width&&g.Bottom<=operations.ClientSize.Height),
+          "barra comandi torna compatta allargando la finestra");
+    responsive.Hide();
+   }
    string splitPrefs=Path.Combine(dir,"split-test.json");var savedWindow=new WindowPreferences{MonitorLayout=WindowPlacement.MonitorLayout(),Bounds=new System.Drawing.Rectangle(0,0,1400,850),LibrarySplitterDistance=410};File.WriteAllText(splitPrefs+".window.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(savedWindow));
    using(var window=new MainWindow(splitPrefs)){Call(window,"RestoreWindowPreferences");var split=(SplitContainer)Get(window,"librarySplit");check(split.SplitterDistance==410,"divisorio libreria ripristinato dalle preferenze locali");var pv=(Control)Get(window,"preview");var pgm=(Control)Get(window,"program");var monitors=(SplitContainer)Get(window,"monitorSplit");check(monitors.Orientation==Orientation.Horizontal&&pv.Parent.Parent==monitors.Panel1&&pgm.Parent.Parent.Parent==monitors.Panel2,"monitor verticali con Preview sopra e Program sotto");}
    savedWindow.LibrarySplitterDistance=100000;File.WriteAllText(splitPrefs+".window.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(savedWindow));using(var window=new MainWindow(splitPrefs)){Call(window,"RestoreWindowPreferences");var split=(SplitContainer)Get(window,"librarySplit");check(split.SplitterDistance<=split.ClientSize.Width-split.SplitterWidth-split.Panel2MinSize,"divisorio salvato fuori intervallo limitato allo spazio disponibile");}

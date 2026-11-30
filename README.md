@@ -296,7 +296,7 @@ Tecnologia: C# / WinForms, .NET Framework 4.8 x64, Direct3D 11 per rendering del
 - `tests/StopAndNumberTests.cs`: ultimi frame trasparenti prima della distruzione, arresto indipendente dei due mittenti, chiusura dell'app, menu contestuale, numeri e portabilità del progetto.
 - `tests/Tests.cs`: geometria, alpha reale PNG, transizioni, clear, scansione, layout ABI e playout con sender simulato; test opzionale sul runtime reale.
 
-Build dalla cartella progetto con PowerShell: `./build.ps1`. Test runtime opzionale: `./bin/Tests.exe --ndi`. Alla prima build vengono preparati NAudio 1.10.0 e FFmpeg LGPL dagli archivi verificati tramite SHA-256; per usare un archivio FFmpeg locale eseguire prima `installer/prepare-video.ps1 -Archive C:\percorso\archivio.zip`. `.github/workflows/windows.yml` costruisce, esegue test e genera un artifact su Windows dopo la pubblicazione autorizzata.
+Build dalla cartella progetto con PowerShell: `./build.ps1`. Test runtime opzionale: `./bin/Tests.exe --ndi`. Alla prima build vengono preparati NAudio 1.10.0 e FFmpeg LGPL dagli archivi verificati tramite SHA-256; per usare un archivio FFmpeg locale eseguire prima `installer/prepare-video.ps1 -Archive C:\percorso\archivio.zip`. I workflow GitHub Actions partono dagli eventi del repository, come descritto sotto.
 
 La versione dell'ultima build applicativa riuscita è in `VERSION`: ogni esecuzione riuscita di `build.ps1`, inclusa quella richiamata dall'installer, incrementa automaticamente la patch dopo i test, salvo `--no-bump`, che usa la versione corrente senza modificare il file. Con `build-release.ps1` è possibile scegliere `--minor` o `--major`, che azzerano rispettivamente patch o minor e patch; `--patch` è il valore predefinito. `--no-bump` è mutuamente esclusivo con queste opzioni. L'app e l'installer riportano la stessa versione. Se i test o la compilazione falliscono, `VERSION` non cambia; se invece fallisce solo la successiva creazione dell'installer, la build applicativa riuscita ha già incrementato la versione. Per condividere il numero occorre committare `VERSION`: la CI non crea commit e checkout separati possono produrre lo stesso numero. `-SkipBuild` crea l'installer senza incrementare e richiede un eseguibile corrispondente a `VERSION`.
 
@@ -305,6 +305,15 @@ Il monitoraggio della cartella segnala le modifiche e **Aggiorna** ripete la sca
 ## GitHub e più postazioni
 
 Repository privato autorizzato: https://github.com/dallagliomichele/NDIPLayer, ramo `main`.
+
+`build-release.ps1` esegue solo operazioni locali: richiama `build.ps1` (compilazione e test C#), esegue `npm ci`, test e packaging/check del modulo Companion, poi crea l'installer con `-SkipBuild`. Non esegue commit, push, pubblicazioni di release o avvii di GitHub Actions. I test di integrazione Companion con l'app sono eseguiti separatamente da `companion-module-ndiplayer/test-integration.ps1`, dopo una build riuscita.
+
+I workflow in `.github/workflows` sono:
+
+- `windows.yml` (**Windows build and tests**): a ogni push e pull request, oppure con avvio manuale (`workflow_dispatch`). Verifica le opzioni di versione, scarica il runtime NDI, richiama `installer/build-installer.ps1`, che a sua volta esegue `build.ps1` con i test C#, e carica installer e archivio FFmpeg come artifact.
+- `companion-module.yml` (**Companion NDIPlayer module**): su push e pull request che modificano i percorsi elencati nel workflow (modulo, documentazione Companion, `src`, `tests`, `installer`, `build.ps1`, `VERSION` e il workflow stesso), oppure con avvio manuale. Installa Node 26 e le dipendenze npm, prepara e verifica il pacchetto, esegue `build.ps1` con i test C#, poi i test del modulo e l'integrazione TCP con sender video simulato, infine carica il pacchetto `.tgz`.
+
+Entrambi eseguono quindi la suite C#: un suo errore può rendere rossi tutti e due i workflow. La suite standard usa sender NDI simulati; `--ndi` resta una verifica opzionale con runtime reale. I test del layout impostano esplicitamente le dimensioni della finestra dopo l'apertura, perché Windows può limitarne la dimensione iniziale al desktop del runner.
 
 Da altre postazioni: clonare il repository, eseguire `build.ps1`, installare NDI Runtime e selezionare la propria cartella. Prima di lavorare fare pull, poi commit e push delle modifiche. GitHub ospita codice e cronologia; playout e immagini restano sulla postazione Windows nella rete WATCHOUT.
 

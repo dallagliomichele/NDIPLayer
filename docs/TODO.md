@@ -38,3 +38,8 @@ GUI - UX
 
 Documentazione
 - aggiungiamo i tooltip a tutti i bottoni, si attivano dopo 2s di mouse over
+
+
+Companion:
+- [ ] feedback tasto TAKE che lo colora di rosso se è abilitato, 
+- [ ] 
