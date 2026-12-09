@@ -56,7 +56,38 @@ public partial class MainWindow {
  void MovePhotos(int direction){if(files.Sorted){status.Text="Torna a Ordine manuale prima di riordinare i media.";return;}var b=ActiveBlock;if(b==null)return;var selectedSet=new HashSet<string>(files.SelectedPaths,StringComparer.OrdinalIgnoreCase);if(direction<0){for(int i=1;i<b.Files.Count;i++)if(selectedSet.Contains(b.Files[i])&&!selectedSet.Contains(b.Files[i-1])){string p=b.Files[i];b.Files[i]=b.Files[i-1];b.Files[i-1]=p;}}else{for(int i=b.Files.Count-2;i>=0;i--)if(selectedSet.Contains(b.Files[i])&&!selectedSet.Contains(b.Files[i+1])){string p=b.Files[i];b.Files[i]=b.Files[i+1];b.Files[i+1]=p;}}RefreshVisible();files.SelectPaths(selectedSet);Save();}
  PlaylistBlock ChooseBlock(){if(settings.Blocks.Count==0){string name=AskText("Nuovo blocco","Nome del blocco","");if(String.IsNullOrWhiteSpace(name))return null;return ProjectStore.AddBlock(settings,name);}using(var dialog=new Form{Text="Aggiungi i media al blocco",Width=390,Height=155,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){var list=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};foreach(var b in settings.Blocks)list.Items.Add(b);list.SelectedIndex=ActiveBlock==null?0:settings.Blocks.IndexOf(ActiveBlock);var ok=new Button{Text="Aggiungi",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};dialog.Controls.Add(list);dialog.Controls.Add(ok);dialog.AcceptButton=ok;return dialog.ShowDialog(this)==DialogResult.OK?list.SelectedItem as PlaylistBlock:null;}}
  string AskText(string title,string caption,string value){using(var dialog=new Form{Text=title,Width=400,Height=155,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){var label=new Label{Text=caption,Dock=DockStyle.Top};var input=new TextBox{Text=value,Dock=DockStyle.Top,MaxLength=100};var row=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=35};var ok=new Button{Text="OK",DialogResult=DialogResult.OK};var cancel=new Button{Text="Annulla",DialogResult=DialogResult.Cancel};row.Controls.Add(ok);row.Controls.Add(cancel);dialog.Controls.Add(input);dialog.Controls.Add(label);dialog.Controls.Add(row);dialog.AcceptButton=ok;dialog.CancelButton=cancel;return dialog.ShowDialog(this)==DialogResult.OK?input.Text:null;}}
- bool WriteProject(bool choose){CaptureProjectControls();string path=projectPath;if(choose||path==null)using(var d=new SaveFileDialog{Filter="Progetto NDIPlayer|*.ndiproj",DefaultExt="ndiproj",FileName=path==null?"Spettacolo.ndiproj":Path.GetFileName(path)}){if(d.ShowDialog()!=DialogResult.OK)return false;path=d.FileName;}try{CaptureProjectLayout();ProjectStore.Write(path,settings);bool renamed=!String.Equals(projectPath,path,StringComparison.OrdinalIgnoreCase);projectPath=path;if(renamed)UpdateThumbnailLibrary();SaveWindowPreferences();savedFingerprint=ProjectStore.Fingerprint(settings);UpdateProjectTitle();status.Text="Progetto salvato: "+Path.GetFileName(path);return true;}catch(Exception e){MessageBox.Show(e.Message,"Progetto non salvato");return false;}}
+ bool WriteProject(bool choose){
+  CaptureProjectControls();
+  string path=projectPath;
+  bool missingFolder=false;
+  try{
+   CaptureProjectLayout();
+   if(!choose&&path!=null){
+    try{ProjectStore.Write(path,settings);}
+    catch(DirectoryNotFoundException){missingFolder=true;}
+    catch(DriveNotFoundException){missingFolder=true;}
+   }
+   if(choose||path==null||missingFolder){
+    using(var dialog=new SaveFileDialog{Filter="Progetto NDIPlayer|*.ndiproj",DefaultExt="ndiproj",FileName=path==null?"Spettacolo.ndiproj":Path.GetFileName(path),RestoreDirectory=true}){
+     if(missingFolder){
+      dialog.Title="Cartella del progetto non disponibile - Salva con nome";
+      string parent=Path.GetDirectoryName(Path.GetDirectoryName(path));
+      if(Directory.Exists(settings.Root))dialog.InitialDirectory=settings.Root;
+      else if(Directory.Exists(parent))dialog.InitialDirectory=parent;
+      else dialog.InitialDirectory=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+     }
+     if(dialog.ShowDialog(this)!=DialogResult.OK)return false;
+     path=dialog.FileName;
+    }
+    ProjectStore.Write(path,settings);
+   }
+   bool renamed=!String.Equals(projectPath,path,StringComparison.OrdinalIgnoreCase);
+   projectPath=path;
+   if(renamed)UpdateThumbnailLibrary();
+   SaveWindowPreferences();savedFingerprint=ProjectStore.Fingerprint(settings);UpdateProjectTitle();
+   status.Text="Progetto salvato: "+Path.GetFileName(path);return true;
+  }catch(Exception e){MessageBox.Show(this,e.Message,"Progetto non salvato");return false;}
+ }
  void OpenProject(){
   if(!ConfirmProjectChange())return;
   using(var dialog=new OpenFileDialog{Filter="Progetto NDIPlayer|*.ndiproj|JSON|*.json"}){
@@ -66,7 +97,14 @@ public partial class MainWindow {
   }
  }
  bool RestoreLastProject(){string path=windowPreferences==null?null:windowPreferences.LastProjectPath;if(String.IsNullOrWhiteSpace(path))return false;try{ApplyProject(ProjectStore.Read(path),path);status.Text="Ultimo progetto ricaricato: "+Path.GetFileName(path);return true;}catch(Exception e){Scan();status.Text="Ultimo progetto non ricaricato: "+e.Message;return true;}}
- bool ConfirmProjectChange(){CaptureProjectControls();if(savedFingerprint==null||ProjectStore.Fingerprint(settings)==savedFingerprint)return true;var answer=MessageBox.Show("Salvare le modifiche al progetto prima di continuare?","Progetto modificato",MessageBoxButtons.YesNoCancel);return answer==DialogResult.No||(answer==DialogResult.Yes&&WriteProject(false));}
+ bool ConfirmProjectChange(bool closing=false){
+  CaptureProjectControls();
+  bool changed=savedFingerprint!=null&&ProjectStore.Fingerprint(settings)!=savedFingerprint;
+  if(!changed)return !closing||MessageBox.Show(this,"Sei sicuro di voler chiudere NDIPlayer?","Chiudi NDIPlayer",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
+  string question=closing?"Salvare le modifiche al progetto prima di chiudere NDIPlayer?\r\n\r\nSì per salvare e chiudere. No per chiudere senza salvare.":"Salvare le modifiche al progetto prima di continuare?";
+  var answer=MessageBox.Show(this,question,closing?"Chiudi NDIPlayer":"Progetto modificato",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+  return answer==DialogResult.No||(answer==DialogResult.Yes&&WriteProject(false));
+ }
  void ApplyProject(Settings data,string path){
   ProjectStore.Normalize(data);preview.CancelInteraction();loadingProject=true;
   try{settings=data;projectPath=path;width.Value=data.OutputWidth;height.Value=data.OutputHeight;fps.Value=data.OutputFps;fade.Value=Math.Max(0,Math.Min(10000,data.FadeMs));dissolve.Checked=data.Dissolve;swap.Checked=data.Swap;escClearFade.Value=Math.Max(1,Math.Min(60000,data.EscClearMs));channelName.Text=data.ChannelName;previewChannelName.Text=data.PreviewChannelName;files.SetPreferences(data.Thumbnails,data.ThumbnailSize);search.Clear();RefreshBlocks();Scan();}finally{loadingProject=false;}

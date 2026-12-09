@@ -12,6 +12,8 @@ export const simpleCommands = [
  ['clear_cut', 'CLEAR_CUT', 'Clear Program · cut'],
  ['play', 'PLAY', 'Play video · Program'],
  ['pause', 'PAUSE', 'Pausa video · Program'],
+ ['always_on_top_on', 'ALWAYS_ON_TOP_ON', 'Sempre in primo piano · attiva e richiama NDIPlayer'],
+ ['always_on_top_off', 'ALWAYS_ON_TOP_OFF', 'Sempre in primo piano · disattiva'],
  ['ndi_start', 'NDI_START', 'Avvia flusso NDI · Program'],
  ['ndi_stop', 'NDI_STOP', 'Arresta flusso NDI · Program'],
  ['ndi_toggle', 'NDI_TOGGLE', 'Avvia/arresta flusso NDI · Program'],
@@ -59,6 +61,8 @@ export function buildPresets(label) {
  button('next_block', 'Blocco successivo', 'BLOCCO\nNEXT', 0x50357b, 'next_block', {}, 'nav')
  button('go', 'Manda in onda la selezione', 'TAKE', 0x404040, 'go')
  presets.go.feedbacks.unshift({ feedbackId: 'take_ready', options: {}, style: { bgcolor: 0xbe0000, color: 0xffffff } })
+ button('always_on_top_on', 'Porta NDIPlayer in primo piano', 'PRIMO\nPIANO', 0x17436b, 'always_on_top_on')
+ button('always_on_top_off', 'Disattiva sempre in primo piano', 'PRIMO PIANO\nOFF', 0x404040, 'always_on_top_off')
  button('ndi_start', 'Avvia flusso NDI Program', 'NDI\nON', 0x17436b, 'ndi_start')
  button('ndi_stop', 'Arresta flusso NDI Program', 'NDI\nOFF', 0x17436b, 'ndi_stop')
  button('ndi_toggle', 'Avvia/arresta flusso NDI Program', 'NDI\nON/OFF', 0x404040, 'ndi_toggle')

@@ -17,8 +17,9 @@ public partial class MainWindow:Form {
  NumericUpDown scale=Number(1,1000000,100), x=Number(-8192,16384,960), y=Number(-8192,16384,540), fade=Number(0,10000,500); CommittedNumericUpDown width=Number(16,3840,1920), height=Number(16,2160,1080), fps=Number(1,60,50);
  CheckBox swap=new CheckBox{Name="SwapProgramPreview",Text="Swap Program / Preview",AutoSize=true}; CheckBox dissolve=new CheckBox{Text="Dissolvenza",AutoSize=true}; Button start=new Button{Text="Avvia flusso NDI",AutoSize=true};
  TextBox channelName=new TextBox{Name="NdiChannelName",Width=210,MaxLength=128};
- readonly ToolStripMenuItem alwaysOnTop=new ToolStripMenuItem("Sempre in primo piano"){Name="AlwaysOnTop",CheckOnClick=true};
+ readonly CheckBox alwaysOnTop=new CheckBox{Name="AlwaysOnTop",Text="Sempre in primo piano",AutoSize=true};
  Settings settings=new Settings(); string selected; byte[] pending; bool loading; Playout output; int outW,outH; long programSequence; readonly string state;
+ bool confirmingClose;
  bool pointerEditing;decimal dragCenterX,dragCenterY;
  Bitmap selectedSource;
  int activeProgramFps;
@@ -59,7 +60,17 @@ public partial class MainWindow:Form {
   var wheelFilter=new PointerWheelFilter(this);Application.AddMessageFilter(wheelFilter);Disposed+=delegate{Application.RemoveMessageFilter(wheelFilter);};
   foreach(var n in new[]{width,height,fps,fade})n.ValueChanged+=delegate{if(!loadingProject)Save();};dissolve.CheckedChanged+=delegate{if(!loadingProject)Save();};swap.CheckedChanged+=delegate{if(!loadingProject)Save();};
   var timer=new Timer{Interval=100};timer.Tick+=delegate{UpdateFolderNotification();UpdateSelectionVideo();UpdateThumbnailActivity();UpdateProgram();UpdateProgramCountdown();UpdateAudio();CheckPreviewOutput();RefreshCompanionStatus();UpdateShellStatus();};timer.Start();
-  FormClosing+=delegate(object sender,FormClosingEventArgs e){if(e.CloseReason==CloseReason.UserClosing&&MessageBox.Show(this,"Sei sicuro di voler chiudere NDIPlayer?","Chiudi NDIPlayer",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes){e.Cancel=true;return;}if(!ConfirmProjectChange()){e.Cancel=true;return;}SaveWindowPreferences();controlClosing=true;DiscardProgramPreroll();StopCompanionControl();timer.Stop();if(output!=null){output.StopTransparent();BindCompanion(null);output=null;}StopPreviewOutput();Save();};Disposed+=delegate{DisposeFolderTools();timer.Dispose();if(output!=null){output.StopTransparent();BindCompanion(null);output=null;}StopPreviewOutput();BindCompanion(null);companionTcp.Flush(2500);companionTcp.Dispose();if(selectedSource!=null){selectedSource.Dispose();selectedSource=null;}if(audio!=null){audio.Dispose();audio=null;}};
+  FormClosing+=delegate(object sender,FormClosingEventArgs e){
+   if(e.Cancel||confirmingClose){e.Cancel=true;return;}
+   confirmingClose=true;
+   try{
+    if(!ConfirmProjectChange(e.CloseReason==CloseReason.UserClosing)){e.Cancel=true;return;}
+    SaveWindowPreferences();controlClosing=true;DiscardProgramPreroll();StopCompanionControl();timer.Stop();
+    if(output!=null){output.StopTransparent();BindCompanion(null);output=null;}
+    StopPreviewOutput();Save();
+   }finally{confirmingClose=false;}
+  };
+  Disposed+=delegate{DisposeFolderTools();timer.Dispose();if(output!=null){output.StopTransparent();BindCompanion(null);output=null;}StopPreviewOutput();BindCompanion(null);companionTcp.Flush(2500);companionTcp.Dispose();if(selectedSource!=null){selectedSource.Dispose();selectedSource=null;}if(audio!=null){audio.Dispose();audio=null;}};
   Resize+=delegate{if(WindowState!=FormWindowState.Minimized)lastWindowState=WindowState;};Shown+=delegate{RestoreWindowPreferences();if(!RestoreLastProject())Scan();};
  }
  static CommittedNumericUpDown Number(int min,int max,int value){return new CommittedNumericUpDown{Minimum=min,Maximum=max,Value=value,Width=72};}

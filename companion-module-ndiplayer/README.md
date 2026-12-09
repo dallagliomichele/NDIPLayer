@@ -59,4 +59,6 @@ PLAY/PAUSE alterna riproduzione e pausa del video Program; verde indica riproduz
 
 Il modulo interroga `CONTROL_STATUS` ogni 500 ms (`OK CONTROL_STATUS <program 0/1> <take 0/1> <preview 0/1>`). Le variabili `ndi_enabled`, `preview_ndi_enabled` e `take_ready` valgono `1`, `0` oppure `?` se lo stato non è disponibile. Le versioni precedenti dell'app mantengono disponibili le altre funzioni, ma richiedono l'aggiornamento per i nuovi comandi `NDI_START`, `NDI_STOP`, `NDI_TOGGLE` e `PLAY_PAUSE`. I vecchi feedback Program attivo/arrestato vengono convertiti automaticamente nel nuovo feedback a due colori. Con una versione precedente dell’app che espone soltanto Program, Preview resta grigio.
 
+Con NDIPlayer 0.14.4 o successivo, il preset **PRIMO PIANO** attiva la casella **Sempre in primo piano** e richiama la finestra anche se ridotta a icona. Puoi premerlo più volte. **PRIMO PIANO OFF** disattiva la casella. Entrambi funzionano anche a flussi NDI spenti.
+
 I preset PREVIEW NDI ON, PREVIEW NDI OFF e PREVIEW NDI ON/OFF controllano il flusso Preview con i comandi `NDI_PREVIEW_START`, `NDI_PREVIEW_STOP` e `NDI_PREVIEW_TOGGLE`. Usano il feedback Preview a due colori. ON e OFF sono idempotenti; il Program continua senza interruzioni.

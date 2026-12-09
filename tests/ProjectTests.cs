@@ -23,7 +23,7 @@ static class ProjectTests {
  }
  public static void Run(Action<bool,string> check){
   var placement=new WindowPreferences{MonitorLayout="same",Bounds=new System.Drawing.Rectangle(-1800,100,1400,800),Maximized=true};check(WindowPlacement.CanRestore(placement,"same")&&!WindowPlacement.CanRestore(placement,"changed"),"posizione finestra ripristinata solo con stessa configurazione monitor");check(!WindowPlacement.CanRestore(new WindowPreferences(),"same"),"vecchie preferenze finestra senza geometria mantengono apertura predefinita");check(WindowPlacement.VisibleBounds(placement.Bounds,new System.Drawing.Rectangle(-1920,0,1920,1080))==placement.Bounds,"coordinate negative su monitor secondario conservate");check(WindowPlacement.VisibleBounds(new System.Drawing.Rectangle(4000,3000,1600,900),new System.Drawing.Rectangle(0,0,1280,720))==new System.Drawing.Rectangle(0,0,1280,720),"posizione non visibile e dimensioni eccessive ricondotte allo schermo");
-  string dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"project-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
+  string dir=Path.Combine(Path.GetTempPath(),"ndiplayer-project-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
   try{
    string assets=Path.Combine(dir,"assets");Directory.CreateDirectory(assets);var paths=new List<string>();for(int i=0;i<30;i++){string p=Path.Combine(assets,"Foto "+i.ToString("D2")+".png");using(var bmp=new Bitmap(8,8)){using(var g=Graphics.FromImage(bmp))g.Clear(Color.FromArgb(255,i+10,20,30));bmp.Save(p,System.Drawing.Imaging.ImageFormat.Png);}paths.Add(p);}
    var settings=new Settings{Root=assets,ChannelName="Regia Progetto",OutputWidth=128,OutputHeight=72,OutputFps=50,Dissolve=true,FadeMs=300};
@@ -146,6 +146,9 @@ static class ProjectTests {
           "barra comandi visibile alla dimensione ampia esplicita (finestra "+responsive.Size+", barra "+operations.ClientSize+")");
     responsive.Size=new Size(1150,650);
     Application.DoEvents();
+    var transition=operations.Controls["TransitionGroup"];
+    var pin=operations.Controls["AlwaysOnTop"];
+    check(pin.Left>=transition.Right&&pin.Top>=transition.Top&&pin.Bottom<=transition.Bottom,"primo piano accanto a Transizioni alla larghezza minima");
     string layout=" (finestra "+responsive.Size+", barra "+operations.ClientSize+", altezza ampia "+wideHeight+")";
     check(operations.Height>wideHeight&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),
           "barra comandi si riordina senza nascondere gruppi alla dimensione minima"+layout);
@@ -167,9 +170,10 @@ static class ProjectTests {
    string windowPrefs=Path.Combine(dir,"window-test.json");
    using(var window=new MainWindow(windowPrefs)){
     var menu=(ToolStripMenuItem)window.MainMenuStrip.Items["SettingsMenu"];
-    var toggle=(ToolStripMenuItem)menu.DropDownItems["AlwaysOnTop"];
-    toggle.PerformClick();
-    check(window.TopMost&&toggle.Checked,"la voce di menu mantiene finestra in primo piano");
+    var toggle=(CheckBox)window.Controls.Find("AlwaysOnTop",true).Single();
+    check(menu.DropDownItems["AlwaysOnTop"]==null&&toggle.Parent.Name=="OperationControls","primo piano nella barra operativa");
+    toggle.Checked=true;
+    check(window.TopMost&&toggle.Checked,"la casella mantiene la finestra in primo piano");
     Call(window,"ApplyProject",new Settings(),null);
     check(window.TopMost&&toggle.Checked,"aprire o creare progetto mantiene preferenza finestra");
     menu.DropDownItems[0].PerformClick();
@@ -179,9 +183,9 @@ static class ProjectTests {
     CheckCompactSearch(window,check);
    }
    using(var window=new MainWindow(windowPrefs)){
-    var toggle=(ToolStripMenuItem)((ToolStripMenuItem)window.MainMenuStrip.Items["SettingsMenu"]).DropDownItems["AlwaysOnTop"];
+    var toggle=(CheckBox)window.Controls.Find("AlwaysOnTop",true).Single();
     check(window.TopMost&&toggle.Checked,"preferenza primo piano ripristinata al riavvio");
-    toggle.PerformClick();check(!window.TopMost&&!toggle.Checked,"la voce di menu disattiva il primo piano");
+    toggle.Checked=false;check(!window.TopMost&&!toggle.Checked,"la casella disattiva il primo piano");
    }
   }finally{Directory.Delete(dir,true);}
  }

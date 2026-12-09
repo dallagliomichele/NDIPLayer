@@ -42,7 +42,6 @@ public partial class MainWindow {
 
   var preferences=new ToolStripMenuItem("&Impostazioni"){Name="SettingsMenu"};
   preferences.DropDownItems.Add("Apri impostazioni…",null,delegate{ShowSettingsWindow();});
-  preferences.DropDownItems.Add(alwaysOnTop);
 
   var menu=new MenuStrip{Name="MainMenu",Dock=DockStyle.Fill,Margin=Padding.Empty};
   menu.Items.AddRange(new ToolStripItem[]{file,library,preferences});
@@ -85,6 +84,7 @@ public partial class MainWindow {
 
   var operations=new FlowLayoutPanel{Name="OperationControls",Dock=DockStyle.Bottom,FlowDirection=FlowDirection.LeftToRight,WrapContents=true,AutoScroll=false,Padding=new Padding(5,2,5,2),Margin=Padding.Empty};
   var actions=ShellRow();actions.Name="SelectionActions";MoveButton(oldBottom,actions,"TAKE","TAKE");var take=FindButton(actions,"TAKE");take.Name="TakeButton";take.FlatStyle=FlatStyle.Flat;take.FlatAppearance.BorderSize=0;take.FlatAppearance.MouseOverBackColor=Color.FromArgb(220,0,0);take.FlatAppearance.MouseDownBackColor=Color.FromArgb(160,0,0);take.Font=new Font(take.Font.FontFamily,14,FontStyle.Bold);MoveButton(oldBottom,actions,"CLEAR","CLEAR");actions.Controls.Add(swap);remoteNumberStatus.AutoSize=true;actions.Controls.Add(remoteNumberStatus);operations.Controls.Add(OperationGroup("PlayoutGroup","Messa in onda",actions));var transition=ShellRow();transition.Controls.Add(dissolve);ShellField(transition,"Cambio ms",fade);ShellField(transition,"Clear Esc ms",escClearFade);operations.Controls.Add(OperationGroup("TransitionGroup","Transizioni",transition));
+  operations.Controls.Add(alwaysOnTop);
   var placement=ShellRow();ShellField(placement,"Scala %",scale);ShellField(placement,"Centro X",x);ShellField(placement,"Centro Y",y);MoveButton(oldBottom,placement,"Reset posizione","Reset posizione");operations.Controls.Add(OperationGroup("PlacementGroup","Posizione e scala",placement));var sound=ShellRow();ShellField(sound,"Gain video dB",audioGain);ShellField(sound,"Velocità video ×",videoSpeed);sound.Controls.Add(muteProgram);sound.Controls.Add(mutePreview);operations.Controls.Add(OperationGroup("SoundGroup","Audio e velocità",sound));
   videoCueControls.Controls.Add(videoLoop);operations.Controls.Add(OperationGroup("VideoCueGroup","Video: intervallo e lettura",videoCueControls));videoStatus.AutoSize=false;videoStatus.Width=120;videoStatus.Height=38;videoStatus.AutoEllipsis=true;videoStatus.Margin=new Padding(3,8,3,0);operations.Controls.Add(videoStatus);
   CenterOperationControls(operations);Resize+=delegate{ResizeOperationControls(operations,ClientSize.Width);PerformLayout();};

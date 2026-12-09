@@ -29,6 +29,16 @@ public partial class MainWindow {
    case "NEXT":case "PREV":remoteSelecting=true;try{remoteNumber="";remoteInvalid=false;RefreshRemoteNumber();return files.Navigate(command.Name=="NEXT"?1:-1)?"OK "+command.Name:"ERR Estremo elenco";}finally{remoteSelecting=false;}
    case "NEXT_BLOCK":case "PREV_BLOCK":return NavigateRemoteBlock(command.Name=="NEXT_BLOCK"?1:-1);
    case "GO":if(remoteInvalid||remoteNumber.Length>0)return "ERR Confermare un numero valido con ENTER o SELECT";if(output==null||output.Error!=null)return "ERR Program non attivo";if(pending==null||selectedSource==null||selected==null)return "ERR Nessuna selezione valida";return Cue(false)?"OK GO":"ERR "+status.Text;
+   case "ALWAYS_ON_TOP_ON":
+    if(confirmingClose)return "ERR Conferma di chiusura in corso";
+    if(WindowState==FormWindowState.Minimized)WindowState=lastWindowState;
+    alwaysOnTop.Checked=true;
+    BringToFront();
+    Activate();
+    return "OK "+command.Name;
+   case "ALWAYS_ON_TOP_OFF":
+    alwaysOnTop.Checked=false;
+    return "OK "+command.Name;
    case "CONTROL_STATUS":return "OK CONTROL_STATUS "+(output!=null&&output.Error==null?"1":"0")+" "+(CompanionTakeReady()?"1":"0")+" "+(previewOutput!=null&&previewOutput.Error==null?"1":"0");
    case "NDI_START":case "NDI_STOP":case "NDI_TOGGLE":
     bool enableNdi=command.Name=="NDI_START"||(command.Name=="NDI_TOGGLE"&&output==null);

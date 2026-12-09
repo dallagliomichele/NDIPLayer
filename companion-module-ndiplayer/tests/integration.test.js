@@ -29,6 +29,9 @@ for (const variant of ['source', 'package']) {
   assert.equal(data.variables.preview_asset_number, '1'); assert.equal(data.variables.program_asset_number, '1')
   await waitFor(() => data.feedbacks.take_ready.callback() && data.feedbacks.ndi_program.callback().bgcolor === 0x126b36)
   await waitFor(() => data.feedbacks.ndi_preview.callback().bgcolor === 0x126b36)
+  for (const id of ['always_on_top_on', 'always_on_top_on', 'always_on_top_off']) {
+   await action(id); assert.equal(data.variables.last_response, 'OK ' + id.toUpperCase())
+  }
   await action('ndi_preview_start'); assert.equal(data.variables.last_response, 'OK NDI_PREVIEW_START')
   await action('ndi_start'); assert.equal((await app.state()).enabled, true)
   await action('next'); assert.equal((await app.state()).selected, 'B.png'); assert.deepEqual((await app.state()).program, ['A.png'])

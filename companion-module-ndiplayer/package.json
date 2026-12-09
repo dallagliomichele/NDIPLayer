@@ -1,6 +1,6 @@
 {
   "name": "companion-module-ndiplayer",
-  "version": "1.2.2",
+  "version": "1.2.4",
   "description": "Controllo TCP di NDIPlayer per Bitfocus Companion 5.1.2",
   "type": "module",
   "main": "src/main.js",

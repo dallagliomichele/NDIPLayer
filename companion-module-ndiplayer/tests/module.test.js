@@ -8,7 +8,7 @@ import { buildActions, buildPresets } from '../src/definitions.js'
 import { fixture, waitFor, makeClient, context } from './helpers.js'
 
 test('tutti i comandi validi; nessun ritorno a capo o numero errato', () => {
- for (const command of ['NEXT', 'PREV', 'NEXT_BLOCK', 'PREV_BLOCK', 'GO', 'CLEAR_FADE', 'CLEAR_CUT', 'PLAY', 'PAUSE', 'RESTART', 'VIDEO_STATUS', 'ASSET_STATUS', 'CONTROL_STATUS', 'NDI_START', 'NDI_STOP', 'NDI_TOGGLE', 'NDI_PREVIEW_START', 'NDI_PREVIEW_STOP', 'NDI_PREVIEW_TOGGLE', 'PLAY_PAUSE', 'ENTER', 'BACKSPACE', 'CANCEL', 'SELECT 0012', 'DIGIT 9']) assert.ok(validCommand(command))
+ for (const command of ['NEXT', 'PREV', 'NEXT_BLOCK', 'PREV_BLOCK', 'GO', 'CLEAR_FADE', 'CLEAR_CUT', 'PLAY', 'PAUSE', 'RESTART', 'VIDEO_STATUS', 'ASSET_STATUS', 'CONTROL_STATUS', 'NDI_START', 'NDI_STOP', 'NDI_TOGGLE', 'NDI_PREVIEW_START', 'NDI_PREVIEW_STOP', 'NDI_PREVIEW_TOGGLE', 'ALWAYS_ON_TOP_ON', 'ALWAYS_ON_TOP_OFF', 'PLAY_PAUSE', 'ENTER', 'BACKSPACE', 'CANCEL', 'SELECT 0012', 'DIGIT 9']) assert.ok(validCommand(command))
  for (const command of ['SELECT -1', 'SELECT 1234567890', 'DIGIT 12', 'GO\nCLEAR_CUT', 'PLAY 1', 'INVALID']) assert.equal(validCommand(command), false)
 })
 test('invio disconnesso rifiutato senza coda offline', async () => {
@@ -53,9 +53,9 @@ test('risposta inattesa rifiutata', async t => {
  const f = await fixture(t, (_, socket) => socket.write('PONG\n'))
  const client = makeClient(t, f.port); await waitFor(() => client.connected); await assert.rejects(client.send('NEXT'), /inattesa/)
 })
-test('35 preset, 22 azioni, SELECT non esegue GO, PLAY e PAUSE inviano il comando Program', async () => {
+test('37 preset, 24 azioni, SELECT non esegue GO, PLAY e PAUSE inviano il comando Program', async () => {
  const sent = []; const actions = buildActions(async command => { sent.push(command) }); const { presets, structure } = buildPresets('Regia')
- assert.equal(Object.keys(actions).length, 22); assert.equal(Object.keys(presets).length, 35); assert.equal(structure.flatMap(s => s.definitions).length, 35)
+ assert.equal(Object.keys(actions).length, 24); assert.equal(Object.keys(presets).length, 37); assert.equal(structure.flatMap(s => s.definitions).length, 37)
  for (const preset of Object.values(presets)) for (const step of preset.steps) for (const action of step.down) assert.ok(actions[action.actionId])
  await actions.select.callback({ options: { number: '0012' } }); assert.deepEqual(sent, ['SELECT 0012'])
  await actions.play.callback({ options: {} }); await actions.pause.callback({ options: {} }); assert.deepEqual(sent.slice(1), ['PLAY', 'PAUSE'])
@@ -70,7 +70,7 @@ test('API Companion reale: definizioni, feedback e variabili da ACK', async t =>
  await data.actions.digit.callback({ options: { digit: '1' } }); assert.equal(data.variables.number, '1')
  await data.actions.select.callback({ options: { number: '999' } }); assert.equal(data.feedbacks.last_error.callback(), true); assert.equal(data.variables.number, '999')
  await data.actions.select.callback({ options: { number: '12' } }); assert.equal(data.variables.number, ''); assert.equal(data.variables.last_selected_number, '12'); assert.equal(data.variables.last_error, '')
- await data.actions.next_block.callback({ options: {} }); assert.equal(data.variables.last_block, 'Apertura'); assert.equal(data.variables.last_selected_number, '?'); assert.equal(Object.keys(data.presets).length, 35)
+ await data.actions.next_block.callback({ options: {} }); assert.equal(data.variables.last_block, 'Apertura'); assert.equal(data.variables.last_selected_number, '?'); assert.equal(Object.keys(data.presets).length, 37)
 })
 test('configurazione nuova invalida chiude la vecchia connessione', async t => {
  const f = await fixture(t, (_, socket) => socket.write('OK NUMBER 1\n')); const { ctx, data } = context(); const instance = new NDIPlayerInstance(ctx)

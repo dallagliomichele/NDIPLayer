@@ -19,6 +19,8 @@ Il collegamento funziona indipendentemente dal focus della finestra. Program dev
 
 | Comando | Effetto |
 | --- | --- |
+| `ALWAYS_ON_TOP_ON` | Attiva Sempre in primo piano e richiama la finestra, anche se ridotta a icona |
+| `ALWAYS_ON_TOP_OFF` | Disattiva Sempre in primo piano |
 | `NEXT` | Seleziona il file visibile successivo in Preview |
 | `PREV` | Seleziona il file visibile precedente in Preview |
 | `NEXT_BLOCK` | Entra nel blocco successivo e seleziona il primo file nell'ordine visualizzato |

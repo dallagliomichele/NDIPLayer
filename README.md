@@ -197,7 +197,7 @@ La prima riga va nel campo prima foto, la seconda nel campo clear. In alternativ
 
 La dissolvenza del Programma e la frequenza del monitor locale sono invariate: il monitor locale resta a 10 aggiornamenti/secondo e non rappresenta la fluidità del segnale ricevuto da WATCHOUT.
 
-La voce **Impostazioni > Sempre in primo piano** mantiene NDIPlayer sopra le altre finestre. La scelta viene salvata localmente in `settings.json.window.json`, accanto alle preferenze dell'app, e ripristinata al successivo avvio. Vale per tutti i progetti aperti sulla postazione.
+La casella **Sempre in primo piano**, accanto a **Transizioni**, mantiene NDIPlayer sopra le altre finestre. La scelta viene salvata localmente in `settings.json.window.json`, accanto alle preferenze dell'app, e ripristinata al successivo avvio. Vale per tutti i progetti aperti sulla postazione.
 
 ## Playlist a blocchi, ricerca e progetti (0.10.0)
 
