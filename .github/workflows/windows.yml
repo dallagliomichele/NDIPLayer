@@ -13,12 +13,14 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -Raw VERSION).Trim()
           $runtime = Join-Path $env:RUNNER_TEMP 'NDI6Runtime.exe'
           Invoke-WebRequest 'https://downloads.ndi.tv/SDK/NDI_SDK/NDI%206%20Runtime.exe' -OutFile $runtime
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $iscc)) { throw 'Inno Setup compiler not found on runner' }
-          ./installer/build-installer.ps1 -RuntimeFile $runtime -IsccPath $iscc
-          "version=$((Get-Content -Raw VERSION).Trim())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          ./installer/build-installer.ps1 -RuntimeFile $runtime -IsccPath $iscc -NoBump
+          if ((Get-Content -Raw VERSION).Trim() -ne $version) { throw "Expected VERSION to remain $version" }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - uses: actions/upload-artifact@v4
         with:
           name: NDIPlayer-${{ steps.build.outputs.version }}-Setup-win-x64

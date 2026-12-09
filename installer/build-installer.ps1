@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$RuntimeFile,
     [Parameter(Mandatory=$true)][string]$IsccPath,
     [string]$VideoArchive,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$NoBump
 )
 $ErrorActionPreference = 'Stop'
 $runtime = (Resolve-Path -LiteralPath $RuntimeFile).Path
@@ -14,7 +15,7 @@ $signature = Get-AuthenticodeSignature -LiteralPath $runtime
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Vizrt AG') { throw 'Firma runtime NDI non valida' }
 & (Join-Path $PSScriptRoot 'prepare-video.ps1') -Archive $VideoArchive
 if (!$SkipBuild) {
-    & (Join-Path $PSScriptRoot '..\build.ps1')
+    & (Join-Path $PSScriptRoot '..\build.ps1') -NoBump:$NoBump
 }
 $app = Join-Path $PSScriptRoot '..\bin\WatchoutImageNDI.exe'
 if (!(Test-Path -LiteralPath $app)) { throw 'Applicazione non compilata: eseguire build.ps1 prima di usare SkipBuild.' }
