@@ -14,6 +14,16 @@ static class ProjectTests {
  static object Get(object target,string field){return typeof(MainWindow).GetField(field,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(target);}
  static void Set(object target,string field,object value){typeof(MainWindow).GetField(field,BindingFlags.Instance|BindingFlags.NonPublic).SetValue(target,value);}
  static object Call(object target,string method,params object[] args){return typeof(MainWindow).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(target,args);}
+ [System.Runtime.InteropServices.DllImport("user32.dll",SetLastError=true)]
+ static extern bool MoveWindow(IntPtr window,int x,int y,int width,int height,bool repaint);
+ static void ResizeLayoutWindow(Form window,int width,int height){
+  // Form.Size clamps even child forms to SystemInformation.MaxWindowTrackSize.
+  // Resize the borderless child HWND directly so its normal Resize/Layout events run.
+  if(!MoveWindow(window.Handle,0,0,width,height,true))
+   throw new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+  Application.DoEvents();
+  if(window.ClientSize!=new Size(width,height))throw new Exception("Dimensione client di prova inattesa: "+window.ClientSize);
+ }
  static bool WaitForSentPhoto(Playout output, string path, long afterSequence){
   return SpinWait.SpinUntil(()=>{
    var sent = output.ReadOnAirStatus();
@@ -128,24 +138,20 @@ static class ProjectTests {
    }
    using(var desktop=new Panel{Size=new Size(1800,1000)})
    using(var responsive=new MainWindow(Path.Combine(dir,"responsive.json"))){
-    // Top-level windows are capped by the desktop's maximum tracking size,
-    // including later resizes. A child form exercises the same layout without
-    // depending on the CI runner's screen resolution.
     responsive.TopLevel=false;
+    responsive.FormBorderStyle=FormBorderStyle.None;
     desktop.Controls.Add(responsive);
     desktop.CreateControl();
     responsive.ShowInTaskbar=false;
     responsive.Size=responsive.MinimumSize;
     responsive.Show();
-    responsive.Size=new Size(1600,900);
-    Application.DoEvents();
+    ResizeLayoutWindow(responsive,1600,900);
     var operations=responsive.Controls.Find("OperationControls",true)[0];
     int wideHeight=operations.Height;
     var groups=operations.Controls.Cast<Control>().Where(c=>c is GroupBox).ToArray();
     check(responsive.Size==new Size(1600,900)&&groups.All(g=>g.Left>=0&&g.Right<=operations.ClientSize.Width&&g.Top>=0&&g.Bottom<=operations.ClientSize.Height),
           "barra comandi visibile alla dimensione ampia esplicita (finestra "+responsive.Size+", barra "+operations.ClientSize+")");
-    responsive.Size=new Size(1150,650);
-    Application.DoEvents();
+    ResizeLayoutWindow(responsive,1150,650);
     var transition=operations.Controls["TransitionGroup"];
     var pin=operations.Controls["AlwaysOnTop"];
     check(pin.Left>=transition.Right&&pin.Top>=transition.Top&&pin.Bottom<=transition.Bottom,"primo piano accanto a Transizioni alla larghezza minima");
@@ -154,8 +160,7 @@ static class ProjectTests {
           "barra comandi si riordina senza nascondere gruppi alla dimensione minima"+layout);
     check(operations.Controls.Find("ServiceSummary",true).Length==0&&!((FlowLayoutPanel)operations).AutoScroll&&((Control)Get(responsive,"monitorSplit")).Dock==DockStyle.Fill,
           "footer rimosso e monitor adattabili senza barre di scorrimento");
-    responsive.Size=new Size(1600,900);
-    Application.DoEvents();
+    ResizeLayoutWindow(responsive,1600,900);
     check(operations.Height==wideHeight&&groups.All(g=>g.Right<=operations.ClientSize.Width&&g.Bottom<=operations.ClientSize.Height),
           "barra comandi torna compatta allargando la finestra");
     responsive.Hide();
