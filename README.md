@@ -1,4 +1,4 @@
-# Watchout Image NDI
+# NDIPlayer
 
 
 
